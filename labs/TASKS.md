@@ -855,3 +855,8 @@ Parity round with prestruct. The audit graded one page at a time; every class it
 - **basePath.** The loc resolver reuses `sitePathInfo` rather than re-deriving the prefix, so the issue #32 prefix contract stays in one place.
 - **Receipts.** Six new fixtures, each proven to bite. `node test/run.js` 198/198 (was 192); `npm run gate` fully green. The #43 count census derives the battery size, so `docs/index.md`, `AGENTS.md`, `CONTRIBUTING.md` and `DEPLOY.md` moved 192 -> 198 with it.
 - **No version bump.**
+
+### 2026-11-14 - session: the open-issue vetting pass
+
+- **#90 dependabot grouping** - **fixed** (03be028). Same bug as prestruct #145: the `github-actions` group carried `patterns: ["*"]` with no `update-types`, so majors rode in with minors against the file's own header. Added the `minor`/`patch` filter; parsed back to confirm.
+- **PR #91** - the pins are fine (checkout v7.0.1 `3d3c42e5`, setup-node v7.1.0 `949feb24`) and they are *proven*: prestruct pinned those exact SHAs at v1.2.0 and published v1.3.0 through v1.5.1 on them. But the PR is **redundant** - `staging` already carries the bump (`ccef311`) and is 8 ahead of `main`, so the next promotion delivers it. Recommended closing rather than merging Dependabot straight into `main` past the lane where the battery and docs run. Corrected my own first read, which had assumed the PR was introducing an untested major: the tree said otherwise.
