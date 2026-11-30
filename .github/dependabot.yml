@@ -46,3 +46,10 @@ updates:
       github-actions:
         patterns:
           - "*"
+        # Without this filter the group swallows majors too, which contradicts
+        # the header: a major action bump (a checkout/setup-node runtime jump)
+        # is exactly the break that deserves its own review. Majors now arrive
+        # as their own PRs, same as every npm group above.
+        update-types:
+          - minor
+          - patch

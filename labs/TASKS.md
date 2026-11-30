@@ -843,3 +843,15 @@ Every family project publishes to npm; the project's own surfaces did not always
 - **Proof.** A new npm-parity test proves each shipped surface links the published `package.json` name, so a rename or a dropped surface reds instead of shipping a package nobody can find.
 - **Battery + lint:docs green.**
 - **No version bump.**
+
+---
+
+### 2026-11-14 - session: the audit learns to see the whole site
+
+Parity round with prestruct. The audit graded one page at a time; every class it owned was a property of a single baked head, so the failures that only exist BETWEEN pages were invisible. Fixture proof before the fix: pages sharing one `<title>`, pages claiming one canonical, a sitemap pointing at pages that were never baked - **0 failures**.
+
+- **The four site-level checks.** Duplicate `<title>` across pages FAILs (Google picks one and suppresses the rest). Duplicate canonical across pages FAILs (one URL gets deindexed). Duplicate description WARNs - snippets are rewritten from page content with no suppression penalty, so failing it would claim a harm that does not exist. Every sitemap `<loc>` must resolve to a page this build baked, or it FAILs; a `<loc>` naming a noindex page WARNs. `og:url` disagreeing with the canonical WARNs.
+- **Two bugs found while proving it.** (1) `<loc>` is XML, so a route carrying `&` arrives as `&amp;`; resolving the escaped text looked for a literal `a&amp;b` file. `decodeEntities` now runs first, the same helper `indexnow.js` already uses on locs. (2) The first grading draft made a duplicate description a FAIL, which broke three legitimate fixtures - the fixtures were right and the grade was wrong, so the grade moved to WARN on the merits, not to quiet the battery.
+- **basePath.** The loc resolver reuses `sitePathInfo` rather than re-deriving the prefix, so the issue #32 prefix contract stays in one place.
+- **Receipts.** Six new fixtures, each proven to bite. `node test/run.js` 198/198 (was 192); `npm run gate` fully green. The #43 count census derives the battery size, so `docs/index.md`, `AGENTS.md`, `CONTRIBUTING.md` and `DEPLOY.md` moved 192 -> 198 with it.
+- **No version bump.**
