@@ -2477,6 +2477,105 @@ test('audit: a real engine run audits CLEAN, doctored output FAILS with exit 1 (
   } finally { rmDir(dir); }
 });
 
+test('audit: a sitemap <loc> with no baked page behind it is a FAIL (the invited 404)', () => {
+  const dir = scenario('main');
+  try {
+    runInject(dir);
+    const site = path.join(dir, 'docs/_site');
+    const sitemapPath = path.join(site, 'sitemap.xml');
+    const sitemap = fs.readFileSync(sitemapPath, 'utf8');
+    assert.ok(!/does-not-exist/.test(sitemap), 'fixture sitemap starts clean');
+    fs.writeFileSync(sitemapPath, sitemap.replace('</urlset>',
+      '<url><loc>https://docs.example.com/does-not-exist/</loc><lastmod>2026-01-01</lastmod></url></urlset>'));
+
+    const out = spawnSync(process.execPath, [INJECT, 'audit'], { cwd: dir, encoding: 'utf8' });
+    assert.strictEqual(out.status, 1, 'an advertised 404 exits 1\n' + out.stdout);
+    assert.includes(out.stdout, 'FAIL sitemap.xml: lists https://docs.example.com/does-not-exist/');
+    // The genuinely baked locs must not be swept up by the same check.
+    assert.ok(!/FAIL sitemap.xml: lists https:\/\/docs\.example\.com\/guide\//.test(out.stdout),
+      'a baked pretty-URL loc resolves through its directory index\n' + out.stdout);
+  } finally { rmDir(dir); }
+});
+
+test('audit: an XML-escaped <loc> resolves to the file it names (the &amp; trap)', () => {
+  const dir = scenario('main');
+  try {
+    runInject(dir);
+    const site = path.join(dir, 'docs/_site');
+    // A page whose route carries '&' is baked as a file and advertised
+    // XML-escaped. Resolving the escaped text would look for 'a&amp;b.html'.
+    fs.writeFileSync(path.join(site, 'a&b.html'), fs.readFileSync(path.join(site, 'index.html')));
+    const sitemapPath = path.join(site, 'sitemap.xml');
+    fs.writeFileSync(sitemapPath, fs.readFileSync(sitemapPath, 'utf8').replace('</urlset>',
+      '<url><loc>https://docs.example.com/a&amp;b</loc><lastmod>2026-01-01</lastmod></url></urlset>'));
+
+    const out = spawnSync(process.execPath, [INJECT, 'audit'], { cwd: dir, encoding: 'utf8' });
+    assert.ok(!/FAIL sitemap.xml: lists .*a&b/.test(out.stdout),
+      'the escaped loc resolves to a&b.html, not a literal a&amp;b file\n' + out.stdout);
+  } finally { rmDir(dir); }
+});
+
+test('audit: the same <title> on two pages is a FAIL naming both (the suppression class)', () => {
+  const dir = scenario('main');
+  try {
+    runInject(dir);
+    const site = path.join(dir, 'docs/_site');
+    const idx = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
+    // Clone the home page to a second file: same title, distinct canonical.
+    fs.writeFileSync(path.join(site, 'twin.html'), idx.replace(
+      /(<link[^>]+rel=["']canonical["'][^>]*href=["'])([^"']*)(["'])/i, '$1$2twin$3'));
+    const out = spawnSync(process.execPath, [INJECT, 'audit'], { cwd: dir, encoding: 'utf8' });
+    assert.strictEqual(out.status, 1, 'a shared title exits 1\n' + out.stdout);
+    assert.match(out.stdout, /FAIL .*index\.html.*twin\.html.*the same <title>/, 'both pages are named\n' + out.stdout);
+  } finally { rmDir(dir); }
+});
+
+test('audit: two pages claiming one canonical is a FAIL (only one can be indexed)', () => {
+  const dir = scenario('main');
+  try {
+    runInject(dir);
+    const site = path.join(dir, 'docs/_site');
+    const idx = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
+    // A distinct title so ONLY the canonical collides.
+    fs.writeFileSync(path.join(site, 'twin.html'), idx
+      .replace(/<title[^>]*>[\s\S]*?<\/title>/i, '<title>A different page title entirely</title>'));
+    const out = spawnSync(process.execPath, [INJECT, 'audit'], { cwd: dir, encoding: 'utf8' });
+    assert.strictEqual(out.status, 1, 'a shared canonical exits 1\n' + out.stdout);
+    assert.includes(out.stdout, 'the same canonical');
+  } finally { rmDir(dir); }
+});
+
+test('audit: a duplicate description WARNs, it does not FAIL (no suppression penalty)', () => {
+  const dir = scenario('main');
+  try {
+    runInject(dir);
+    const site = path.join(dir, 'docs/_site');
+    const idx = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
+    fs.writeFileSync(path.join(site, 'twin.html'), idx
+      .replace(/<title[^>]*>[\s\S]*?<\/title>/i, '<title>A different page title entirely</title>')
+      .replace(/(<link[^>]+rel=["']canonical["'][^>]*href=["'])([^"']*)(["'])/i, '$1$2twin$3'));
+    const out = spawnSync(process.execPath, [INJECT, 'audit'], { cwd: dir, encoding: 'utf8' });
+    assert.includes(out.stdout, 'WARN', 'the duplicate description is report-grade\n' + out.stdout);
+    assert.ok(!/FAIL .*the same meta description/.test(out.stdout),
+      'a duplicate description must not be a failure\n' + out.stdout);
+  } finally { rmDir(dir); }
+});
+
+test('audit: og:url disagreeing with the canonical is a WARN (split signals)', () => {
+  const dir = scenario('main');
+  try {
+    runInject(dir);
+    const site = path.join(dir, 'docs/_site');
+    const idx = path.join(site, 'index.html');
+    fs.writeFileSync(idx, fs.readFileSync(idx, 'utf8').replace(
+      /(<meta[^>]+property=["']og:url["'][^>]*content=["'])([^"']*)(["'])/i, '$1$2-elsewhere$3'));
+    const out = spawnSync(process.execPath, [INJECT, 'audit'], { cwd: dir, encoding: 'utf8' });
+    assert.includes(out.stdout, 'does not match the canonical', 'the disagreement is reported\n' + out.stdout);
+    assert.ok(!/FAIL .*does not match the canonical/.test(out.stdout),
+      'og:url disagreement is report-grade, not a failure\n' + out.stdout);
+  } finally { rmDir(dir); }
+});
+
 test('audit: a valid description meta with a leading attribute is not a false FAIL (bug fix)', () => {
   const dir = scenario('main');
   try {

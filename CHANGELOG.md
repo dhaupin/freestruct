@@ -4,6 +4,39 @@ All notable changes to freestruct will be documented here.
 
 ## [Unreleased]
 
+### The audit could not see a site-wide duplicate, and it advertised 404s
+
+The audit graded one page at a time. Every class it owned was a property of a
+single baked head, so the failures that only exist BETWEEN pages were invisible:
+pages shipping one `<title>`, pages claiming one canonical, a sitemap pointing
+at pages that were never baked. A fixture with three pages sharing a title, a
+`<loc>` with no file behind it, and a noindex page listed in the sitemap
+produced **0 failures**. The site could not rank and the audit called it clean.
+
+Four site-level checks now ride the same report:
+
+- **The same `<title>` on more than one page is a FAIL.** Google picks one and
+  suppresses the rest; a page that cannot be shown is a lost page. One finding
+  per collision, naming every page that carried it.
+- **The same canonical claimed by more than one page is a FAIL.** Two URLs
+  asserting one identity means one gets deindexed.
+- **The same meta description is a WARN, not a FAIL.** Google rewrites snippets
+  from page content and applies no suppression penalty, so failing it would
+  claim a harm that does not exist. Report-grade copy advice.
+- **Every sitemap `<loc>` must resolve to a page this build baked, or it FAILs.**
+  The sitemap is a promise to the crawler; a `<loc>` with no file behind it is a
+  404 we invited. Pretty URLs resolve through the directory index, `basePath` is
+  honoured (resolution reuses `sitePathInfo`, so the prefix contract stays in one
+  place), and the `<loc>` text is entity-decoded first (a route carrying `&` is
+  advertised as `&amp;`, and resolving the escaped form would look for a literal
+  `a&amp;b`). A noindex page listed in the sitemap is a WARN: the sitemap says
+  "index this", the page says "do not".
+- **`og:url` disagreeing with the canonical is a WARN.** The social card and the
+  search result advertise different addresses.
+
+Six fixtures prove each one bites, and a genuine engine run still audits 0
+failures.
+
 ### Fixed: the npm parity gate had no teeth (it passed with the link deleted)
 
 The gate claimed to prove every surface advertises the package on npm, but it
