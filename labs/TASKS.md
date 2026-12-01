@@ -869,3 +869,33 @@ Parity round with prestruct. The audit graded one page at a time; every class it
 - **Receipts.** Three new tests (canonical query/fragment, the diagnostics warning, the `escAttr` contract). Verified they bite: reverting `canonicalBase` and short-circuiting the warning turned exactly those two red. `node test/run.js` 198 -> 201; `npm run gate` green, docs audit clean, packs selftest teeth proven.
 - **The census did its job.** Three new pins tripped the #43 count census, which reported the true number from source (201). `docs/index.md`, `AGENTS.md`, `CONTRIBUTING.md` and `DEPLOY.md` now say 201.
 - **No version bump.**
+
+---
+
+### 2026-11-03 - session: the release question (bump, post, tag?)
+
+Owner asked whether the base-URL seam needs a version bump, a release post and
+a tag. Answered from the lane, not from habit.
+
+- **The gap I created and closed.** The `canonicalBase` fix landed with **no**
+  changelog row. It is a cherry-picker-facing change (a query-bearing
+  `site.url` used to corrupt every canonical), so the row is required, not
+  optional. Added under `[Unreleased]` and committed (`1fc8f1b`). `npm run
+  gate` green after: battery 201, docs audit clean, packs selftest teeth
+  proven.
+- **Bump shape, if the owner cuts one.** This is a pure fix: no new refusal, no
+  changed contract, no new config key. Patch is the honest read, 1.4.1 ->
+  1.4.2. A minor would claim a surface that did not arrive.
+- **Why a bump is still needed to ship it.** npm serves tarballs; a consumer
+  who pins `^1.3.0` gets the fix only when a new version publishes, because
+  the pinned range resolves to the newest published patch. Nothing on npm
+  carries this yet.
+- **The version pin is a battery assertion, not a policy.** `test/run.js` holds
+  `assert.strictEqual(pkg.version, '1.4.1')` with a message pointing at the
+  `VERSION POLICY` block, and that block is the superseded 0.6.0-era text (the
+  log already records this at line ~819). A bump must move that assertion in
+  the same commit or the battery reds - which is the pin working, but the
+  message sends a reader to a dead block. Left as-is this session; flagged so
+  the next cut fixes the message rather than trusting it.
+- **No bump, no post, no tag in this session.** The tag is the owner gate and
+  the post must cite what npm actually serves.
