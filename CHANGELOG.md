@@ -61,6 +61,16 @@ fixture now gives 2 fail. freestruct is ESM but keeps its node:test files as .cj
 
 The docs footer already linked npm; the docs nav did not. The nav now carries a `Surfaces` group (npm + GitHub), and `test/npm-parity.test.cjs` proves the docs link the published `package.json` name, so a rename or a dropped surface reds instead of shipping a package nobody can find. No version bump.
 
+### 2026-11-03 - a site.url carrying a query corrupted every canonical
+
+`canonicalBase` was `config.site.url.replace(/\/$/, '')`, so a `site.url` written with a query joined with a route path produced `https://e.test/?x=1/about` - which resolves to the home page with a junk query, not to `/about`. Every canonical, sitemap `<loc>`, feed link and hreflang on such a site would have claimed the same URL, and the site would have been indexed as one page.
+
+- **The fix keeps the path.** `canonicalBase` now parses the URL and clears `search` and `hash` while keeping the path, so a subdirectory install (`https://e.test/sub/`) still resolves to `https://e.test/sub/about`. Stripping to the bare origin would have broken those deploys, which is why the path survives.
+- **The config now says so.** `collectConfigDiagnostics` warns when `site.url` carries a query or fragment, because a config that "works" here is a config whose whole site shares one canonical.
+- **`escAttr` leaves a raw `&`, and that is deliberate.** Re-checked against a real HTML parser rather than the comment: a plain `&` round-trips unchanged, `&copy=`/`&reg=` inside attribute values are not decoded, and the characters that can break out of an attribute (`"`, `<`, `>`, `'`) are all escaped. Escaping `&` would double-encode values already carrying `&amp;`, so the behavior is pinned as a contract.
+
+Battery 198 -> 201. The issue #43 count census derived the new total from source, so the docs moved 198 -> 201 with it.
+
 ## [1.4.1] - 2026-11-13
 
 The pack-distribution fix: the `freestruct-docs-shapes` pack now rides the published tarball (poststruct#79). No engine-surface change; the battery holds at 192.
