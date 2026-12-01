@@ -4738,5 +4738,48 @@ test('verify-release helper: registry visibility requires latest AND the version
   assert.includes(r.stdout, 'ok', 'registryHasVersion ran');
 });
 
+// ---------- hardening pass 2026-11: base URL construction ----------
+
+test('canonicalBase: a site.url query/fragment cannot swallow the appended slug', async () => {
+  // Reproduced: site.url 'https://e.test/?x=1' + '/about' produced
+  // 'https://e.test/?x=1/about', which is the HOME page with a junk query --
+  // every page on such a site claimed the same canonical. The PATH must
+  // survive (subdirectory deploys), only the query/fragment may be dropped.
+  const { canonicalBase, pageUrlFor } = await import('../engine/urls.js');
+
+  assert.strictEqual(canonicalBase({ site: { url: 'https://e.test/?x=1' } }), 'https://e.test');
+  assert.strictEqual(canonicalBase({ site: { url: 'https://e.test/#frag' } }), 'https://e.test');
+  assert.strictEqual(canonicalBase({ site: { url: 'https://e.test/sub/?x=1#f' } }), 'https://e.test/sub');
+
+  assert.strictEqual(pageUrlFor({ site: { url: 'https://e.test/?x=1' } }, '/about'), 'https://e.test/about');
+  // the subdirectory prefix is NOT collateral damage of the fix
+  assert.strictEqual(pageUrlFor({ site: { url: 'https://e.test/sub/' } }, '/about'), 'https://e.test/sub/about');
+  // trailing-slash and basePath contracts are unchanged
+  assert.strictEqual(pageUrlFor({ site: { url: 'https://e.test/' } }, '/about'), 'https://e.test/about');
+  assert.strictEqual(pageUrlFor({ site: { url: 'https://e.test' }, basePath: '/proj/' }, '/guide/'), 'https://e.test/proj/guide/');
+});
+
+test('config diagnostics: site.url carrying a query or fragment is called out', async () => {
+  const { collectConfigDiagnostics } = await import('../engine/config.js');
+  const warn = (url) => collectConfigDiagnostics({ site: { url, name: 'X' } }, 'x.yml').join('\n');
+  assert.ok(/must not carry a query or fragment/.test(warn('https://e.test/?x=1')), 'query not flagged');
+  assert.ok(/must not carry a query or fragment/.test(warn('https://e.test/#f')), 'fragment not flagged');
+  assert.ok(!/must not carry a query or fragment/.test(warn('https://e.test/sub/')), 'clean subdirectory url flagged');
+  assert.ok(!/must not carry a query or fragment/.test(warn('https://e.test')), 'clean origin flagged');
+});
+
+test('escAttr keeps a raw ampersand (deliberate, parser-verified)', async () => {
+  // This is a pinned decision, not an oversight: '&' is left raw because a
+  // bare '&' round-trips through a real HTML parser unchanged (verified with
+  // parse5), and escaping it would double-encode values that already carry
+  // &amp;. Pinned here so a future "fix" has to argue with a test.
+  const { escAttr } = await import('../engine/seo.js');
+  assert.strictEqual(escAttr('Guides & Tips'), 'Guides & Tips');
+  assert.strictEqual(escAttr('https://x.test/a?b=1&c=2'), 'https://x.test/a?b=1&c=2');
+  // the characters that CAN break out of an attribute are still escaped
+  assert.strictEqual(escAttr('x"><script>'), 'x&quot;&gt;&lt;script&gt;');
+  assert.strictEqual(escAttr("Tom's"), 'Tom&#39;s');
+});
+
 // done
 console.log('[freestruct battery] complete');
