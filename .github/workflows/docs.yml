@@ -35,4 +35,4 @@ jobs:
     uses: ./.github/workflows/docs-lane.yml
     with:
       freestruct-cmd: node bin/freestruct.mjs
-      crashtest-ref: 873828743d7cc715893619e6295cb0a81251a439
+      crashtest-ref: 7d56caf79af6fb9b5a925e46000530d09e87ab1f
