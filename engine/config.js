@@ -82,6 +82,18 @@ export function collectConfigDiagnostics(config, configName) {
   if (config.site) {
     if (config.site.name === undefined) warnings.push('site.name missing - page titles will compose without a site name');
     if (config.site.url === undefined) warnings.push('site.url missing - canonical/sitemap/feed urls will be broken');
+    // site.url is a BASE, never a full URL: every canonical, sitemap loc,
+    // feed link and hreflang is built by appending basePath + slug to it. A
+    // query or fragment swallows the appended path, so `https://e.test/?x=1`
+    // + `/about` is the HOME page with a junk query -- every page on the site
+    // then claims the same canonical. (Reproduced through pageUrlFor.)
+    if (typeof config.site.url === 'string' && config.site.url !== '') {
+      let parsedUrl = null;
+      try { parsedUrl = new URL(config.site.url); } catch { /* unparsable is a different problem */ }
+      if (parsedUrl && (parsedUrl.search || parsedUrl.hash)) {
+        warnings.push('site.url "' + config.site.url + '" must not carry a query or fragment - slugs are appended to it, so a query swallows the path');
+      }
+    }
   }
 
   // og.image shape (issue #20): the back-compat string form is always fine;

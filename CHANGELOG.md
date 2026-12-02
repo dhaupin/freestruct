@@ -4,6 +4,79 @@ All notable changes to freestruct will be documented here.
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-11-03
+
+The correctness round. The audit learned to grade a site instead of grading one page at a time, a `site.url` carrying a query or fragment can no longer swallow every appended slug, and the npm parity gate that claimed to prove the package is discoverable proved nothing until now. Each fix was reproduced through the real engine before it was fixed, and each carries a test that fails without it.
+
+**Cherry-pickers must act on one of these.** If `site.url` carries a query or fragment, every canonical, sitemap `<loc>`, feed link and hreflang on that site claimed one URL. The join now clears the query and fragment and keeps the path, so a subdirectory install still resolves under its prefix; `collectConfigDiagnostics` warns on the shape. No config change is required for a well-formed `site.url`, and no new refusal was added.
+
+### The audit could not see a site-wide duplicate, and it advertised 404s
+
+The audit graded one page at a time. Every class it owned was a property of a
+single baked head, so the failures that only exist BETWEEN pages were invisible:
+pages shipping one `<title>`, pages claiming one canonical, a sitemap pointing
+at pages that were never baked. A fixture with three pages sharing a title, a
+`<loc>` with no file behind it, and a noindex page listed in the sitemap
+produced **0 failures**. The site could not rank and the audit called it clean.
+
+Four site-level checks now ride the same report:
+
+- **The same `<title>` on more than one page is a FAIL.** Google picks one and
+  suppresses the rest; a page that cannot be shown is a lost page. One finding
+  per collision, naming every page that carried it.
+- **The same canonical claimed by more than one page is a FAIL.** Two URLs
+  asserting one identity means one gets deindexed.
+- **The same meta description is a WARN, not a FAIL.** Google rewrites snippets
+  from page content and applies no suppression penalty, so failing it would
+  claim a harm that does not exist. Report-grade copy advice.
+- **Every sitemap `<loc>` must resolve to a page this build baked, or it FAILs.**
+  The sitemap is a promise to the crawler; a `<loc>` with no file behind it is a
+  404 we invited. Pretty URLs resolve through the directory index, `basePath` is
+  honoured (resolution reuses `sitePathInfo`, so the prefix contract stays in one
+  place), and the `<loc>` text is entity-decoded first (a route carrying `&` is
+  advertised as `&amp;`, and resolving the escaped form would look for a literal
+  `a&amp;b`). A noindex page listed in the sitemap is a WARN: the sitemap says
+  "index this", the page says "do not".
+- **`og:url` disagreeing with the canonical is a WARN.** The social card and the
+  search result advertise different addresses.
+
+Six fixtures prove each one bites, and a genuine engine run still audits 0
+failures.
+
+### Fixed: the npm parity gate had no teeth (it passed with the link deleted)
+
+The gate claimed to prove every surface advertises the package on npm, but it
+asked only whether *any* of several surfaces carried a link
+(`hits.length > 0`). A footer rewrite or a rebrand sweep that drops the link
+from the docs layout left the test green, because a nav file still had one.
+Measured, not assumed: deleting the npm link from `docs/_layouts/default.html`
+and rerunning the old gate gave 3 pass, 0 fail.
+
+The gate is now one predicate over an explicit `REQUIRED` list, so each named
+surface is checked on its own, and it resolves all three lawful link shapes to
+their real source of truth: the literal URL, `{ site.npm_url }` against
+`docs/_config.yml`, and `{ site.title }` against the docs title. A templated
+link is only accepted while the value it interpolates names the package.
+Two mutation tests prove it bites: a stripped surface is refused, and a link
+naming another package is refused.
+
+Measured after the change: clean tree 6 pass / 0 fail, and the same deleted-link
+fixture now gives 2 fail. freestruct is ESM but keeps its node:test files as .cjs in test/; the gate follows that.
+
+### 2026-11-14 - the npm package link joins every surface (parity pass)
+
+The docs footer already linked npm; the docs nav did not. The nav now carries a `Surfaces` group (npm + GitHub), and `test/npm-parity.test.cjs` proves the docs link the published `package.json` name, so a rename or a dropped surface reds instead of shipping a package nobody can find. No version bump.
+
+### 2026-11-03 - a site.url carrying a query corrupted every canonical
+
+`canonicalBase` was `config.site.url.replace(/\/$/, '')`, so a `site.url` written with a query joined with a route path produced `https://e.test/?x=1/about` - which resolves to the home page with a junk query, not to `/about`. Every canonical, sitemap `<loc>`, feed link and hreflang on such a site would have claimed the same URL, and the site would have been indexed as one page.
+
+- **The fix keeps the path.** `canonicalBase` now parses the URL and clears `search` and `hash` while keeping the path, so a subdirectory install (`https://e.test/sub/`) still resolves to `https://e.test/sub/about`. Stripping to the bare origin would have broken those deploys, which is why the path survives.
+- **The config now says so.** `collectConfigDiagnostics` warns when `site.url` carries a query or fragment, because a config that "works" here is a config whose whole site shares one canonical.
+- **`escAttr` leaves a raw `&`, and that is deliberate.** Re-checked against a real HTML parser rather than the comment: a plain `&` round-trips unchanged, `&copy=`/`&reg=` inside attribute values are not decoded, and the characters that can break out of an attribute (`"`, `<`, `>`, `'`) are all escaped. Escaping `&` would double-encode values already carrying `&amp;`, so the behavior is pinned as a contract.
+
+Battery 198 -> 201. The issue #43 count census derived the new total from source, so the docs moved 198 -> 201 with it.
+
 ## [1.4.1] - 2026-11-13
 
 The pack-distribution fix: the `freestruct-docs-shapes` pack now rides the published tarball (poststruct#79). No engine-surface change; the battery holds at 192.

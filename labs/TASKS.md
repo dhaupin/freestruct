@@ -1,5 +1,8 @@
 # freestruct - running task log
 
+**2026-11-03 - the npm parity gate earned its teeth.** The family law is "a new law ships with a test", but this gate had stopped biting: it passed if any one of several surfaces carried the npm link, so a deleted footer link went unnoticed (measured: docs layout link removed, old gate 3 pass / 0 fail). Rewritten as a predicate over an explicit REQUIRED surface list, resolving the literal URL, {{ site.npm_url }} and {{ site.title }} against docs/_config.yml, with two mutation tests proving a stripped surface and a wrong-package link are both refused. Verified both ways: clean tree green, deleted link red (2 fail). freestruct is ESM but keeps its node:test files as .cjs in test/; the gate follows that.
+
+
 > **Purpose:** pass-by-pass history of the v1.0.0 rehaul. What was done, what
 > is in flight, what's next. If a session crashes, this file + the git diff are
 > the recovery state. Companion doc: `labs/prd-freestruct.md` (the PRD / plan).
@@ -207,7 +210,7 @@ State of this list as of Pass 20 (truth-up over the stale entries below it in th
 - No repo-side gate remains open on the freestruct side: battery (49 pins), docs audit (7 gates), template sync, tarball e2e, crashtest pack selftest
   + docs dogfood and the version-truth pin are all CI-green on main.
 
-**Reminder (current truth):** the pin wall enforces 1.4.1 everywhere - the pack-distribution fix (poststruct#79), owner bump applied 2026-11-13 (the 1.4.0 light-mode + breadcrumb-kit + family-plumbing round landed 2026-11-13 (the 1.3.0 external-audit SSRF guard landed 2026-11-06, the 1.2.0 post-queue engine sweep 2026-10-28, the 1.1.0 post-stable surface 2026-10-25, the 1.0.0 first-stable 2026-10-22).
+**Reminder (current truth):** the pin wall enforces 1.5.0 everywhere - the correctness round (cross-page audit, base-url seam, npm parity teeth), owner bump applied 2026-11-03 (the 1.4.1 pack-distribution fix poststruct#79 landed 2026-11-13 (the 1.4.0 light-mode + breadcrumb-kit + family-plumbing round landed 2026-11-13 (the 1.3.0 external-audit SSRF guard landed 2026-11-06, the 1.2.0 post-queue engine sweep 2026-10-28, the 1.1.0 post-stable surface 2026-10-25, the 1.0.0 first-stable 2026-10-22).
 
 ### Pass 22 - the issue sweep, all eight open items (done, on 1.0.0)
 
@@ -829,3 +832,98 @@ Owner directive: "some might be missing their `/packs/public` that should be bun
 - **The fix (the poststruct#79 shape).** `packs/` joins the `files` whitelist. The publish lane's verify job passes `--allowed "packs/"` - the family-default forbidden scan refuses `packs/` by prefix, so the flag de-asserts exactly that drift. `test/distribution.test.cjs` pins the two halves (`files` carries `packs/`, every committed pack dir is delivered); it runs from the root `test` script alongside the pin tests, never inside `test/run.js`, so the issue #43 battery-size census is untouched. `test/run.js` invokes the same ladder with `--allow packs/`, the flag the publish lane passes.
 - **The cut (1.4.0 -> 1.4.1, patch).** A new version is the only way a fixed `files` reaches npm, and v1.4.0 was already released (tag + npm latest + GH release, 2026-11-13). The version-truth surfaces moved in the same commit: `package.json`, `package-lock.json`, `init/VERSION`, the README current-release line + a new `## v1.4.1` section, the AGENTS/CONTRIBUTING/DEPLOY pins, the labs reminder line, the `publish.yml` tag example, the docs-lane `freestruct-version` default, and the battery pin + tarball e2e refs. Adds the v1.4.1 release post, its index row, and the nav entry.
 - **No tag yet** - the tag is the owner gate (the ladder publishes on `v*`).
+
+---
+
+### 2026-11-14 - session: the npm link parity pass
+
+Every family project publishes to npm; the project's own surfaces did not always say so. This session closes that gap and holds it with a test.
+
+- **Surfaces.** The docs footer, the docs nav, and the landing nav each link the npm package where they did not before.
+- **Proof.** A new npm-parity test proves each shipped surface links the published `package.json` name, so a rename or a dropped surface reds instead of shipping a package nobody can find.
+- **Battery + lint:docs green.**
+- **No version bump.**
+
+---
+
+### 2026-11-14 - session: the audit learns to see the whole site
+
+Parity round with prestruct. The audit graded one page at a time; every class it owned was a property of a single baked head, so the failures that only exist BETWEEN pages were invisible. Fixture proof before the fix: pages sharing one `<title>`, pages claiming one canonical, a sitemap pointing at pages that were never baked - **0 failures**.
+
+- **The four site-level checks.** Duplicate `<title>` across pages FAILs (Google picks one and suppresses the rest). Duplicate canonical across pages FAILs (one URL gets deindexed). Duplicate description WARNs - snippets are rewritten from page content with no suppression penalty, so failing it would claim a harm that does not exist. Every sitemap `<loc>` must resolve to a page this build baked, or it FAILs; a `<loc>` naming a noindex page WARNs. `og:url` disagreeing with the canonical WARNs.
+- **Two bugs found while proving it.** (1) `<loc>` is XML, so a route carrying `&` arrives as `&amp;`; resolving the escaped text looked for a literal `a&amp;b` file. `decodeEntities` now runs first, the same helper `indexnow.js` already uses on locs. (2) The first grading draft made a duplicate description a FAIL, which broke three legitimate fixtures - the fixtures were right and the grade was wrong, so the grade moved to WARN on the merits, not to quiet the battery.
+- **basePath.** The loc resolver reuses `sitePathInfo` rather than re-deriving the prefix, so the issue #32 prefix contract stays in one place.
+- **Receipts.** Six new fixtures, each proven to bite. `node test/run.js` 198/198 (was 192); `npm run gate` fully green. The #43 count census derives the battery size, so `docs/index.md`, `AGENTS.md`, `CONTRIBUTING.md` and `DEPLOY.md` moved 192 -> 198 with it.
+- **No version bump.**
+
+### 2026-11-14 - session: the open-issue vetting pass
+
+- **#90 dependabot grouping** - **fixed** (03be028). Same bug as prestruct #145: the `github-actions` group carried `patterns: ["*"]` with no `update-types`, so majors rode in with minors against the file's own header. Added the `minor`/`patch` filter; parsed back to confirm.
+- **PR #91** - the pins are fine (checkout v7.0.1 `3d3c42e5`, setup-node v7.1.0 `949feb24`) and they are *proven*: prestruct pinned those exact SHAs at v1.2.0 and published v1.3.0 through v1.5.1 on them. But the PR is **redundant** - `staging` already carries the bump (`ccef311`) and is 8 ahead of `main`, so the next promotion delivers it. Recommended closing rather than merging Dependabot straight into `main` past the lane where the battery and docs run. Corrected my own first read, which had assumed the PR was introducing an untested major: the tree said otherwise.
+
+### 2026-11-03 - session: the base-URL seam (query/fragment corruption)
+
+- **The bug.** `canonicalBase` was `config.site.url.replace(/\/$/, '')`. A `site.url` written with a query (`https://e.test/?x=1`) then concatenated into `https://e.test/?x=1/about` -- which resolves to the HOME page with a junk query, not to `/about`. Every canonical, sitemap `<loc>`, feed link and hreflang on such a site would have claimed the same URL. Reproduced through `pageUrlFor` before touching anything: `https://e.test/?x=1` -> `https://e.test/?x=1/about`, and the same for a fragment.
+- **The fix, in two places.** `canonicalBase` now parses the URL, clears `search`/`hash`, and keeps the path -- a subdirectory install (`https://e.test/sub/`) still produces `https://e.test/sub/about`, which a bare-origin fix would have broken. `collectConfigDiagnostics` warns on the shape, because a config that "works" here is a config whose whole site shares one canonical.
+- **Verified sound, deliberately not changed.** `escAttr` leaves a raw `&`. Probed it with parse5 rather than trusting the comment: a plain `&` round-trips through a real HTML parser unchanged, `&copy=`/`&reg=`/`&amp=` inside attribute values are not decoded, and the characters that can actually break out of an attribute (`"`, `<`, `>`, `'`) are all escaped. Escaping `&` would double-encode values that already carry `&amp;`, so the existing pin is right. Pinned as such, so a future "fix" has to argue with a test.
+- **Receipts.** Three new tests (canonical query/fragment, the diagnostics warning, the `escAttr` contract). Verified they bite: reverting `canonicalBase` and short-circuiting the warning turned exactly those two red. `node test/run.js` 198 -> 201; `npm run gate` green, docs audit clean, packs selftest teeth proven.
+- **The census did its job.** Three new pins tripped the #43 count census, which reported the true number from source (201). `docs/index.md`, `AGENTS.md`, `CONTRIBUTING.md` and `DEPLOY.md` now say 201.
+- **No version bump.**
+
+---
+
+### 2026-11-03 - session: the release question (bump, post, tag?)
+
+Owner asked whether the base-URL seam needs a version bump, a release post and
+a tag. Answered from the lane, not from habit.
+
+- **The gap I created and closed.** The `canonicalBase` fix landed with **no**
+  changelog row. It is a cherry-picker-facing change (a query-bearing
+  `site.url` used to corrupt every canonical), so the row is required, not
+  optional. Added under `[Unreleased]` and committed (`1fc8f1b`). `npm run
+  gate` green after: battery 201, docs audit clean, packs selftest teeth
+  proven.
+- **Bump shape, if the owner cuts one.** This is a pure fix: no new refusal, no
+  changed contract, no new config key. Patch is the honest read, 1.4.1 ->
+  1.4.2. A minor would claim a surface that did not arrive.
+- **Why a bump is still needed to ship it.** npm serves tarballs; a consumer
+  who pins `^1.3.0` gets the fix only when a new version publishes, because
+  the pinned range resolves to the newest published patch. Nothing on npm
+  carries this yet.
+- **The version pin is a battery assertion, not a policy.** `test/run.js` holds
+  `assert.strictEqual(pkg.version, '1.4.1')` with a message pointing at the
+  `VERSION POLICY` block, and that block is the superseded 0.6.0-era text (the
+  log already records this at line ~819). A bump must move that assertion in
+  the same commit or the battery reds - which is the pin working, but the
+  message sends a reader to a dead block. Left as-is this session; flagged so
+  the next cut fixes the message rather than trusting it.
+- **No bump, no post, no tag in this session.** The tag is the owner gate and
+  the post must cite what npm actually serves.
+
+### 2026-11-03 - session: the 1.5.0 cut, staged
+
+Owner called the bump. 1.4.1 -> 1.5.0, minor, on staging; no tag cut. This
+supersedes the patch recommendation in the entry above - the owner read the arc
+as a surface, and the arc is one: the audit gained four site-level checks.
+
+- **Why minor, correcting my own first read.** I had called this a patch because
+  no new refusal and no config key changed. But the audit gained FAIL classes it
+  never had, and a tree that audits clean today can fail tomorrow on a real
+  defect - a duplicate `<title>`, a `<loc>` with no page behind it. New FAIL
+  classes are a surface, so the version carries them.
+- **The surfaces moved (13).** `package.json`, `package-lock.json`,
+  `init/VERSION`, the README current-release line + a new `## v1.5.0` section,
+  the AGENTS/CONTRIBUTING/DEPLOY pins (DEPLOY twice), the labs reminder line,
+  the `publish.yml` tag example, the docs-lane `freestruct-version` default,
+  the battery pin + its 4 tarball e2e refs, `CHANGELOG.md`,
+  `docs/discussions/index.md`, `docs/_data/nav.yml`, and the new
+  `announcing-freestruct-v1.5.0.md`.
+- **The census caught the shape, as designed.** The version-truth pin, the
+  issue #41 claim census and the issue #43 count census all read from source,
+  so the `1.5.0` fan-out was mechanical rather than remembered. The battery
+  message that pointed at the dead 0.6.0 VERSION POLICY block is corrected in
+  the same edit - it now says 1.5.0 and stops sending readers to a superseded
+  paragraph.
+- **Gates.** Battery 201, `npm run gate` clean, docs audit all gates clean
+  (`FICTION SIGNATURES: PASS`, 51 files), `packs-selftest: teeth proven`.
+- **Not done, deliberately:** no tag, no npm publish, no promotion to `main`.

@@ -16,7 +16,7 @@ Electrically honest design rules that PRs must keep:
 - **Config-first, no magic** - unknown/retired keys warn loudly; fatal errors exit 1/2/3 by kind
 - **Escaped-or-fail XML** - generated XML either escapes everything or the build refuses loudly
 - **basePath is one contract** - every generated URL (canonical, sitemap loc, robots pointer, feed links, 404 home link) goes through `pageUrlFor`
-- **The version is pinned at 1.4.1** (bumped from the 1.4.0 surface on 2026-11-13, the pack-distribution fix - poststruct#79) until the owner moves it again
+- **The version is pinned at 1.5.0** (bumped from the 1.4.1 surface on 2026-11-03, the correctness round) until the owner moves it again
 
 Where to change things: the runtime lives in `engine/` (one orchestrator + fourteen modules; see the [engineering-decisions page](https://freestruct.creadev.org/engineering-decisions)), templates are canonical at `engine/_freestruct/`, and the consumer scaffold kit is `init/`. `docs/` is both the documented site and the worked example.
 
@@ -27,7 +27,7 @@ CI runs the same commands locally, so test like CI:
 ```bash
 npm install
 npm run gate                 # sync:check + check (the composed local gate; prepublishOnly runs it)
-npm test                     # the battery (192 pins)
+npm test                     # the battery (201 pins)
 npm run lint:docs            # docs audit: 8 gates incl. English-only prose
 npm run lint:claims          # claims gate: retired-as-current fiction signatures
 npm run sync:check           # template copies in lockstep

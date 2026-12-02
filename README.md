@@ -215,8 +215,16 @@ Two shipped surfaces beyond the engine:
 
 - Versions live in one place: `package.json`, pinned in CI against the README/CHANGELOG truth. Single source, no drift.
 - `CHANGELOG.md` is the changelog; releases are tagged (`v*`) and CHANGELOG-truthful or they don't ship.
-- Current release: **1.4.1** (the pack-distribution fix - the packs now ride the published tarball, poststruct#79; everything since the v1.3.0 tag: light mode by default on the product and docs sites, the breadcrumb opt-in in the init kit, and the family plumbing - the staging fast-forward sync and the Dependabot flow; see `labs/TASKS.md` for the version policy).
+- Current release: **1.5.0** (the correctness round - the audit now grades the site across pages instead of one page at a time, the base-url seam stops a query-bearing `site.url` from swallowing every appended slug, and the npm parity gate gained teeth; everything since the v1.4.1 tag: three `[Unreleased]` arcs now dated).
 - Deployment truth lives in [DEPLOY.md](DEPLOY.md): the GitHub Pages pipeline (this repo's own docs site deploys through it) and the npm release runbook.
+
+## v1.5.0
+
+The correctness round (battery 201):
+
+- **The audit now grades the site, not one page at a time.** Four site-level checks ride the same report: a duplicate `<title>` across pages and a canonical claimed by more than one page are FAILs; a duplicate meta description is a WARN, because Google rewrites snippets and applies no suppression penalty; every sitemap `<loc>` must resolve to a page this build baked or it FAILs, with `basePath` honoured. Measured before the fix: a fixture with three pages sharing a title, a `<loc>` with no file behind it, and a noindex page in the sitemap produced 0 failures
+- **A `site.url` carrying a query or fragment corrupted every canonical.** `canonicalBase` was `config.site.url.replace(/\/$/, '')`, so `https://e.test/?x=1` joined with `/about` was the home page with a junk query. It now parses the URL, clears `search` and `hash`, and keeps the path, so a subdirectory install still resolves under its prefix; `collectConfigDiagnostics` warns on the shape rather than repairing it silently
+- **The npm parity gate had no teeth.** It asked whether *any* surface carried a link, so deleting the npm link from the docs layout left it green (measured: 3 pass, 0 fail). It is now one predicate over an explicit `REQUIRED` list, resolving all three lawful link shapes to their source of truth, with two mutation tests proving it bites
 
 ## v1.4.1
 

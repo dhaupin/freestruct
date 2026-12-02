@@ -165,7 +165,7 @@ test('packs:selftest degrades gracefully without a crashtest checkout (named ski
 
 // ---------- version truth (issue #7) ----------
 
-test('README, package.json and CHANGELOG agree on one version (1.4.1 owner pin)', () => {
+test('README, package.json and CHANGELOG agree on one version (1.5.0 owner pin)', () => {
   const pkg = JSON.parse(read('.', 'package.json'));
   const readme = read('.', 'README.md');
   const changelog = read('.', 'CHANGELOG.md');
@@ -179,7 +179,7 @@ test('README, package.json and CHANGELOG agree on one version (1.4.1 owner pin)'
   // 1.1.0 on 2026-10-25 with the first post-stable surface, and to 1.2.0 on
   // 2026-10-28 with the post-queue engine sweep. The manual npm bootstrap is
   // done; only the tag remains owner-gated (see labs/TASKS.md VERSION POLICY).
-  assert.strictEqual(pkg.version, '1.4.1', 'version pinned at 1.4.0 by owner call - see the VERSION POLICY in labs/TASKS.md first');
+  assert.strictEqual(pkg.version, '1.5.0', 'version pinned at 1.5.0 by owner call - see the VERSION POLICY in labs/TASKS.md first');
 });
 
 // ---------- version-truth census (issue #41) ----------
@@ -2477,6 +2477,105 @@ test('audit: a real engine run audits CLEAN, doctored output FAILS with exit 1 (
   } finally { rmDir(dir); }
 });
 
+test('audit: a sitemap <loc> with no baked page behind it is a FAIL (the invited 404)', () => {
+  const dir = scenario('main');
+  try {
+    runInject(dir);
+    const site = path.join(dir, 'docs/_site');
+    const sitemapPath = path.join(site, 'sitemap.xml');
+    const sitemap = fs.readFileSync(sitemapPath, 'utf8');
+    assert.ok(!/does-not-exist/.test(sitemap), 'fixture sitemap starts clean');
+    fs.writeFileSync(sitemapPath, sitemap.replace('</urlset>',
+      '<url><loc>https://docs.example.com/does-not-exist/</loc><lastmod>2026-01-01</lastmod></url></urlset>'));
+
+    const out = spawnSync(process.execPath, [INJECT, 'audit'], { cwd: dir, encoding: 'utf8' });
+    assert.strictEqual(out.status, 1, 'an advertised 404 exits 1\n' + out.stdout);
+    assert.includes(out.stdout, 'FAIL sitemap.xml: lists https://docs.example.com/does-not-exist/');
+    // The genuinely baked locs must not be swept up by the same check.
+    assert.ok(!/FAIL sitemap.xml: lists https:\/\/docs\.example\.com\/guide\//.test(out.stdout),
+      'a baked pretty-URL loc resolves through its directory index\n' + out.stdout);
+  } finally { rmDir(dir); }
+});
+
+test('audit: an XML-escaped <loc> resolves to the file it names (the &amp; trap)', () => {
+  const dir = scenario('main');
+  try {
+    runInject(dir);
+    const site = path.join(dir, 'docs/_site');
+    // A page whose route carries '&' is baked as a file and advertised
+    // XML-escaped. Resolving the escaped text would look for 'a&amp;b.html'.
+    fs.writeFileSync(path.join(site, 'a&b.html'), fs.readFileSync(path.join(site, 'index.html')));
+    const sitemapPath = path.join(site, 'sitemap.xml');
+    fs.writeFileSync(sitemapPath, fs.readFileSync(sitemapPath, 'utf8').replace('</urlset>',
+      '<url><loc>https://docs.example.com/a&amp;b</loc><lastmod>2026-01-01</lastmod></url></urlset>'));
+
+    const out = spawnSync(process.execPath, [INJECT, 'audit'], { cwd: dir, encoding: 'utf8' });
+    assert.ok(!/FAIL sitemap.xml: lists .*a&b/.test(out.stdout),
+      'the escaped loc resolves to a&b.html, not a literal a&amp;b file\n' + out.stdout);
+  } finally { rmDir(dir); }
+});
+
+test('audit: the same <title> on two pages is a FAIL naming both (the suppression class)', () => {
+  const dir = scenario('main');
+  try {
+    runInject(dir);
+    const site = path.join(dir, 'docs/_site');
+    const idx = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
+    // Clone the home page to a second file: same title, distinct canonical.
+    fs.writeFileSync(path.join(site, 'twin.html'), idx.replace(
+      /(<link[^>]+rel=["']canonical["'][^>]*href=["'])([^"']*)(["'])/i, '$1$2twin$3'));
+    const out = spawnSync(process.execPath, [INJECT, 'audit'], { cwd: dir, encoding: 'utf8' });
+    assert.strictEqual(out.status, 1, 'a shared title exits 1\n' + out.stdout);
+    assert.match(out.stdout, /FAIL .*index\.html.*twin\.html.*the same <title>/, 'both pages are named\n' + out.stdout);
+  } finally { rmDir(dir); }
+});
+
+test('audit: two pages claiming one canonical is a FAIL (only one can be indexed)', () => {
+  const dir = scenario('main');
+  try {
+    runInject(dir);
+    const site = path.join(dir, 'docs/_site');
+    const idx = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
+    // A distinct title so ONLY the canonical collides.
+    fs.writeFileSync(path.join(site, 'twin.html'), idx
+      .replace(/<title[^>]*>[\s\S]*?<\/title>/i, '<title>A different page title entirely</title>'));
+    const out = spawnSync(process.execPath, [INJECT, 'audit'], { cwd: dir, encoding: 'utf8' });
+    assert.strictEqual(out.status, 1, 'a shared canonical exits 1\n' + out.stdout);
+    assert.includes(out.stdout, 'the same canonical');
+  } finally { rmDir(dir); }
+});
+
+test('audit: a duplicate description WARNs, it does not FAIL (no suppression penalty)', () => {
+  const dir = scenario('main');
+  try {
+    runInject(dir);
+    const site = path.join(dir, 'docs/_site');
+    const idx = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
+    fs.writeFileSync(path.join(site, 'twin.html'), idx
+      .replace(/<title[^>]*>[\s\S]*?<\/title>/i, '<title>A different page title entirely</title>')
+      .replace(/(<link[^>]+rel=["']canonical["'][^>]*href=["'])([^"']*)(["'])/i, '$1$2twin$3'));
+    const out = spawnSync(process.execPath, [INJECT, 'audit'], { cwd: dir, encoding: 'utf8' });
+    assert.includes(out.stdout, 'WARN', 'the duplicate description is report-grade\n' + out.stdout);
+    assert.ok(!/FAIL .*the same meta description/.test(out.stdout),
+      'a duplicate description must not be a failure\n' + out.stdout);
+  } finally { rmDir(dir); }
+});
+
+test('audit: og:url disagreeing with the canonical is a WARN (split signals)', () => {
+  const dir = scenario('main');
+  try {
+    runInject(dir);
+    const site = path.join(dir, 'docs/_site');
+    const idx = path.join(site, 'index.html');
+    fs.writeFileSync(idx, fs.readFileSync(idx, 'utf8').replace(
+      /(<meta[^>]+property=["']og:url["'][^>]*content=["'])([^"']*)(["'])/i, '$1$2-elsewhere$3'));
+    const out = spawnSync(process.execPath, [INJECT, 'audit'], { cwd: dir, encoding: 'utf8' });
+    assert.includes(out.stdout, 'does not match the canonical', 'the disagreement is reported\n' + out.stdout);
+    assert.ok(!/FAIL .*does not match the canonical/.test(out.stdout),
+      'og:url disagreement is report-grade, not a failure\n' + out.stdout);
+  } finally { rmDir(dir); }
+});
+
 test('audit: a valid description meta with a leading attribute is not a false FAIL (bug fix)', () => {
   const dir = scenario('main');
   try {
@@ -4545,13 +4644,13 @@ test('verify-release helper: the pack ladder passes on THIS tree and refuses a s
   try {
     const packed = spawnSync('npm', ['pack', '--pack-destination', dest], { cwd: ROOT, encoding: 'utf8', timeout: 120000 });
     assert.strictEqual(packed.status, 0, `npm pack failed: ${packed.stderr}`);
-    const tgz = path.join(dest, 'freestruct-1.4.1.tgz');
+    const tgz = path.join(dest, 'freestruct-1.5.0.tgz');
     assert.ok(fs.existsSync(tgz), `npm pack produced nothing at ${tgz}`);
     const rv = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'verify-release.cjs'), '--pack', tgz, '--allow', 'packs/'], { cwd: ROOT, encoding: 'utf8', timeout: 300000 });
     const out = rv.stdout + rv.stderr;
     assert.strictEqual(rv.status, 0, `the pack ladder failed on this tree (${rv.status}):\n${out}`);
-    assert.includes(out, 'PASS identity: freestruct@1.4.1', 'the tarball identity is judged');
-    assert.includes(out, 'PASS installed bin freestruct --version -> 1.4.1', 'the installed bin answers --version');
+    assert.includes(out, 'PASS identity: freestruct@1.5.0', 'the tarball identity is judged');
+    assert.includes(out, 'PASS installed bin freestruct --version -> 1.5.0', 'the installed bin answers --version');
     assert.ok(!/SKIP consumer install[\s\S]*VERIFIED/.test(out) || out.includes('SKIP consumer install'),
       'a network skip is named, never silent');
   } finally { rmDir(dest); }
@@ -4562,7 +4661,7 @@ test('verify-release helper: the pack ladder passes on THIS tree and refuses a s
   const bad = fs.mkdtempSync(path.join(os.tmpdir(), 'freestruct-badpack-'));
   try {
     fs.mkdirSync(path.join(bad, 'package', 'labs'), { recursive: true });
-    fs.writeFileSync(path.join(bad, 'package', 'package.json'), JSON.stringify({ name: 'freestruct', version: '1.4.1' }));
+    fs.writeFileSync(path.join(bad, 'package', 'package.json'), JSON.stringify({ name: 'freestruct', version: '1.5.0' }));
     fs.writeFileSync(path.join(bad, 'package', 'labs', 'secret.md'), 'should never ship');
     const badTgz = path.join(bad, 'bad.tgz');
     const tar = spawnSync('tar', ['-czf', badTgz, '-C', bad, 'package'], { encoding: 'utf8' });
@@ -4584,7 +4683,7 @@ test('verify-release helper: the pack ladder survives a phone npm whose --dry-ru
   try {
     const packed = spawnSync('npm', ['pack', '--pack-destination', work], { cwd: ROOT, encoding: 'utf8', timeout: 120000 });
     assert.strictEqual(packed.status, 0, `npm pack failed: ${packed.stderr}`);
-    const tgz = path.join(work, 'freestruct-1.4.1.tgz');
+    const tgz = path.join(work, 'freestruct-1.5.0.tgz');
     const bin = path.join(work, 'bin');
     fs.mkdirSync(bin);
     const realNpm = spawnSync('which', ['npm'], { encoding: 'utf8' }).stdout.trim();
@@ -4637,6 +4736,49 @@ test('verify-release helper: registry visibility requires latest AND the version
   `], { cwd: ROOT, encoding: 'utf8' });
   assert.strictEqual(r.status, 0, `registryHasVersion misjudged visibility: ${r.stderr}`);
   assert.includes(r.stdout, 'ok', 'registryHasVersion ran');
+});
+
+// ---------- hardening pass 2026-11: base URL construction ----------
+
+test('canonicalBase: a site.url query/fragment cannot swallow the appended slug', async () => {
+  // Reproduced: site.url 'https://e.test/?x=1' + '/about' produced
+  // 'https://e.test/?x=1/about', which is the HOME page with a junk query --
+  // every page on such a site claimed the same canonical. The PATH must
+  // survive (subdirectory deploys), only the query/fragment may be dropped.
+  const { canonicalBase, pageUrlFor } = await import('../engine/urls.js');
+
+  assert.strictEqual(canonicalBase({ site: { url: 'https://e.test/?x=1' } }), 'https://e.test');
+  assert.strictEqual(canonicalBase({ site: { url: 'https://e.test/#frag' } }), 'https://e.test');
+  assert.strictEqual(canonicalBase({ site: { url: 'https://e.test/sub/?x=1#f' } }), 'https://e.test/sub');
+
+  assert.strictEqual(pageUrlFor({ site: { url: 'https://e.test/?x=1' } }, '/about'), 'https://e.test/about');
+  // the subdirectory prefix is NOT collateral damage of the fix
+  assert.strictEqual(pageUrlFor({ site: { url: 'https://e.test/sub/' } }, '/about'), 'https://e.test/sub/about');
+  // trailing-slash and basePath contracts are unchanged
+  assert.strictEqual(pageUrlFor({ site: { url: 'https://e.test/' } }, '/about'), 'https://e.test/about');
+  assert.strictEqual(pageUrlFor({ site: { url: 'https://e.test' }, basePath: '/proj/' }, '/guide/'), 'https://e.test/proj/guide/');
+});
+
+test('config diagnostics: site.url carrying a query or fragment is called out', async () => {
+  const { collectConfigDiagnostics } = await import('../engine/config.js');
+  const warn = (url) => collectConfigDiagnostics({ site: { url, name: 'X' } }, 'x.yml').join('\n');
+  assert.ok(/must not carry a query or fragment/.test(warn('https://e.test/?x=1')), 'query not flagged');
+  assert.ok(/must not carry a query or fragment/.test(warn('https://e.test/#f')), 'fragment not flagged');
+  assert.ok(!/must not carry a query or fragment/.test(warn('https://e.test/sub/')), 'clean subdirectory url flagged');
+  assert.ok(!/must not carry a query or fragment/.test(warn('https://e.test')), 'clean origin flagged');
+});
+
+test('escAttr keeps a raw ampersand (deliberate, parser-verified)', async () => {
+  // This is a pinned decision, not an oversight: '&' is left raw because a
+  // bare '&' round-trips through a real HTML parser unchanged (verified with
+  // parse5), and escaping it would double-encode values that already carry
+  // &amp;. Pinned here so a future "fix" has to argue with a test.
+  const { escAttr } = await import('../engine/seo.js');
+  assert.strictEqual(escAttr('Guides & Tips'), 'Guides & Tips');
+  assert.strictEqual(escAttr('https://x.test/a?b=1&c=2'), 'https://x.test/a?b=1&c=2');
+  // the characters that CAN break out of an attribute are still escaped
+  assert.strictEqual(escAttr('x"><script>'), 'x&quot;&gt;&lt;script&gt;');
+  assert.strictEqual(escAttr("Tom's"), 'Tom&#39;s');
 });
 
 // done

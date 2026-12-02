@@ -7,8 +7,23 @@
 //   - basePath set: it is the URL path prefix the output tree is served under.
 //     If the tree ALSO nests that directory, the nested pages win (no doubling).
 
+// The base a slug is appended to: site.url with any query or fragment
+// dropped and no trailing slash. Only the query/fragment may go -- the PATH
+// must survive, because a site served from a subdirectory needs every derived
+// URL to keep that prefix. The query is what breaks concatenation:
+// `https://e.test/?x=1` + `/about` resolves to the HOME page with a junk
+// query, so every page on such a site claimed the same canonical.
+// config.js warns on that shape; this keeps the builder honest regardless.
 export function canonicalBase(config) {
-  return config.site.url.replace(/\/$/, '');
+  const raw = String(config.site.url || '').trim();
+  let base = raw;
+  try {
+    const parsed = new URL(raw);
+    parsed.search = '';
+    parsed.hash = '';
+    base = parsed.href;
+  } catch { /* unparsable: fall through with the raw string, as before */ }
+  return base.replace(/\/$/, '');
 }
 
 // lead-slash only: directory slugs keep their trailing '/' (it is canonical)
