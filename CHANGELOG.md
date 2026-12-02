@@ -4,6 +4,10 @@ All notable changes to freestruct will be documented here.
 
 ## [Unreleased]
 
+### Changed (2026-12-02)
+
+- **Agent time is a house rule.** `AGENTS.md` carries the maintainer policy near the top: stop when done, stop when stuck, spend budget on understanding, leave the trail. It is prose policy, not a battery check (railyard#125).
+
 ## [1.5.0] - 2026-11-03
 
 The correctness round. The audit learned to grade a site instead of grading one page at a time, a `site.url` carrying a query or fragment can no longer swallow every appended slug, and the npm parity gate that claimed to prove the package is discoverable proved nothing until now. Each fix was reproduced through the real engine before it was fixed, and each carries a test that fails without it.
