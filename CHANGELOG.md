@@ -4,6 +4,12 @@ All notable changes to freestruct will be documented here.
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-11-03
+
+The correctness round. The audit learned to grade a site instead of grading one page at a time, a `site.url` carrying a query or fragment can no longer swallow every appended slug, and the npm parity gate that claimed to prove the package is discoverable proved nothing until now. Each fix was reproduced through the real engine before it was fixed, and each carries a test that fails without it.
+
+**Cherry-pickers must act on one of these.** If `site.url` carries a query or fragment, every canonical, sitemap `<loc>`, feed link and hreflang on that site claimed one URL. The join now clears the query and fragment and keeps the path, so a subdirectory install still resolves under its prefix; `collectConfigDiagnostics` warns on the shape. No config change is required for a well-formed `site.url`, and no new refusal was added.
+
 ### The audit could not see a site-wide duplicate, and it advertised 404s
 
 The audit graded one page at a time. Every class it owned was a property of a

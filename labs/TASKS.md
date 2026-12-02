@@ -210,7 +210,7 @@ State of this list as of Pass 20 (truth-up over the stale entries below it in th
 - No repo-side gate remains open on the freestruct side: battery (49 pins), docs audit (7 gates), template sync, tarball e2e, crashtest pack selftest
   + docs dogfood and the version-truth pin are all CI-green on main.
 
-**Reminder (current truth):** the pin wall enforces 1.4.1 everywhere - the pack-distribution fix (poststruct#79), owner bump applied 2026-11-13 (the 1.4.0 light-mode + breadcrumb-kit + family-plumbing round landed 2026-11-13 (the 1.3.0 external-audit SSRF guard landed 2026-11-06, the 1.2.0 post-queue engine sweep 2026-10-28, the 1.1.0 post-stable surface 2026-10-25, the 1.0.0 first-stable 2026-10-22).
+**Reminder (current truth):** the pin wall enforces 1.5.0 everywhere - the correctness round (cross-page audit, base-url seam, npm parity teeth), owner bump applied 2026-11-03 (the 1.4.1 pack-distribution fix poststruct#79 landed 2026-11-13 (the 1.4.0 light-mode + breadcrumb-kit + family-plumbing round landed 2026-11-13 (the 1.3.0 external-audit SSRF guard landed 2026-11-06, the 1.2.0 post-queue engine sweep 2026-10-28, the 1.1.0 post-stable surface 2026-10-25, the 1.0.0 first-stable 2026-10-22).
 
 ### Pass 22 - the issue sweep, all eight open items (done, on 1.0.0)
 
@@ -899,3 +899,31 @@ a tag. Answered from the lane, not from habit.
   the next cut fixes the message rather than trusting it.
 - **No bump, no post, no tag in this session.** The tag is the owner gate and
   the post must cite what npm actually serves.
+
+### 2026-11-03 - session: the 1.5.0 cut, staged
+
+Owner called the bump. 1.4.1 -> 1.5.0, minor, on staging; no tag cut. This
+supersedes the patch recommendation in the entry above - the owner read the arc
+as a surface, and the arc is one: the audit gained four site-level checks.
+
+- **Why minor, correcting my own first read.** I had called this a patch because
+  no new refusal and no config key changed. But the audit gained FAIL classes it
+  never had, and a tree that audits clean today can fail tomorrow on a real
+  defect - a duplicate `<title>`, a `<loc>` with no page behind it. New FAIL
+  classes are a surface, so the version carries them.
+- **The surfaces moved (13).** `package.json`, `package-lock.json`,
+  `init/VERSION`, the README current-release line + a new `## v1.5.0` section,
+  the AGENTS/CONTRIBUTING/DEPLOY pins (DEPLOY twice), the labs reminder line,
+  the `publish.yml` tag example, the docs-lane `freestruct-version` default,
+  the battery pin + its 4 tarball e2e refs, `CHANGELOG.md`,
+  `docs/discussions/index.md`, `docs/_data/nav.yml`, and the new
+  `announcing-freestruct-v1.5.0.md`.
+- **The census caught the shape, as designed.** The version-truth pin, the
+  issue #41 claim census and the issue #43 count census all read from source,
+  so the `1.5.0` fan-out was mechanical rather than remembered. The battery
+  message that pointed at the dead 0.6.0 VERSION POLICY block is corrected in
+  the same edit - it now says 1.5.0 and stops sending readers to a superseded
+  paragraph.
+- **Gates.** Battery 201, `npm run gate` clean, docs audit all gates clean
+  (`FICTION SIGNATURES: PASS`, 51 files), `packs-selftest: teeth proven`.
+- **Not done, deliberately:** no tag, no npm publish, no promotion to `main`.
