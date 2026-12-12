@@ -17,18 +17,20 @@
 # toolchains). The github-actions ecosystem moves the SHA-pinned refs
 # (packstruct#69) without a hand-edit.
 
-# Every ecosystem targets staging, not the default branch: staging is the
-# integration branch, so an update has to pass the full suite there before it
-# can ride a promotion to main. Without target-branch, Dependabot opens on
-# main and skips the one place the family flow says a change is validated -
-# prestruct #146/#147 landed that way, left main 4 commits ahead of staging and
-# refused the staging-ff-sync push. Same shape as tresridge (.github/dependabot.yml).
+# Every ecosystem targets the default branch (main). An earlier revision read
+# the prestruct #146/#147 incident backwards: those commits landed on main, main
+# sat 4 ahead of staging, and the staging-ff-sync push was refused. That is what
+# targeting staging CAUSES, not what it prevents - a PR merged into staging puts
+# staging ahead of main by construction, and a main->staging fast-forward cannot
+# accept that. On 2026-12-12 the same shape stranded five dependabot PRs and
+# reddened the mirror until a promotion PR recovered them. Merging to main is the
+# normal state; the mirror fast-forwards on the same push, and validation comes
+# from the pull request's own CI (the docs build now runs on pull requests too).
 
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
-    target-branch: staging
     schedule:
       interval: weekly
       day: monday
@@ -45,7 +47,6 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
-    target-branch: staging
     schedule:
       interval: weekly
       day: monday
