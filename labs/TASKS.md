@@ -927,3 +927,8 @@ as a surface, and the arc is one: the audit gained four site-level checks.
 - **Gates.** Battery 201, `npm run gate` clean, docs audit all gates clean
   (`FICTION SIGNATURES: PASS`, 51 files), `packs-selftest: teeth proven`.
 - **Not done, deliberately:** no tag, no npm publish, no promotion to `main`.
+
+### 2026-12-02 - session: Agent time adopted
+
+- `AGENTS.md` carries the Agent time policy (railyard#125) near the top, before the house structure. Prose policy, not a battery check.
+- Gates: `npm run gate` green.
