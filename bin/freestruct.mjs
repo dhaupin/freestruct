@@ -4,4 +4,4 @@
 // surface (exports) never has to depend on where the CLI wires up.
 import { runInject } from '../engine/inject.js';
 
-runInject();
+await runInject();

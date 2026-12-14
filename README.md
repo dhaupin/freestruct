@@ -20,7 +20,7 @@ npm install --save-dev freestruct
 
 ### 2. Create the config
 
-Create `docs/freestruct.config.yml` next to your docs folder (the legacy name `docs/ssr-config.yml` is still read; discovery walks upward from your cwd):
+Create `docs/freestruct.config.yml` next to your docs folder (the legacy name `docs/ssr-config.yml` is still read; discovery walks upward from your cwd). A tree that already carries a coreforge `site.config.js` can skip this file entirely: freestruct reads `name`, `url`, `description` and `author` from it, and says so on the run, because this engine's own knobs (`linkCheck`, `twitter`, `jsonLd`, `basePath`, `outputDir`) then stay at their defaults. When both files exist the YAML is read on its own:
 
 ```yaml
 # docs/freestruct.config.yml
@@ -215,8 +215,16 @@ Two shipped surfaces beyond the engine:
 
 - Versions live in one place: `package.json`, pinned in CI against the README/CHANGELOG truth. Single source, no drift.
 - `CHANGELOG.md` is the changelog; releases are tagged (`v*`) and CHANGELOG-truthful or they don't ship.
-- Current release: **1.5.0** (the correctness round - the audit now grades the site across pages instead of one page at a time, the base-url seam stops a query-bearing `site.url` from swallowing every appended slug, and the npm parity gate gained teeth; everything since the v1.4.1 tag: three `[Unreleased]` arcs now dated).
+- Current release: **1.6.0** (the identity file - a tree with a coreforge `site.config.js` and no engine config now runs, reading `name`, `url`, `description` and `author` from the one authored file; `runInject()` returns a promise).
 - Deployment truth lives in [DEPLOY.md](DEPLOY.md): the GitHub Pages pipeline (this repo's own docs site deploys through it) and the npm release runbook.
+
+## v1.6.0
+
+The identity file (battery 204):
+
+- **One authored identity file, read by the engine.** coreforge sites carry `site.config.js` at the tree root, and `sync` derives `docs/freestruct.config.yml` from it. A tree that deletes the derived file now still runs: freestruct reads `name`, `url`, `description` and `author` from the identity, ignores every key that is not its business, and keeps the engine config authoritative wherever both declare a key. `loadConfig()` stays synchronous and YAML-only; `loadConfigAsync()` is the identity-aware loader the CLI uses everywhere.
+- **`runInject()` returns a promise.** An ES module cannot be loaded synchronously, so the run is async now. The bin shim awaits it. The module deliberately carries no top-level await, because the package entry is an ES module that CommonJS consumers `require()`, and Node refuses that for a module that awaits at the top level - the pack ladder's consumer probe caught it on the first attempt.
+- **The engine config's precedence is a tested law**, not a convention: a tree with both files reads the YAML, and a malformed identity refuses by name (`name and url are required`).
 
 ## v1.5.0
 
