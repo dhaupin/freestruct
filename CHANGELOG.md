@@ -22,7 +22,7 @@ The identity file. A site built on coreforge already carries one authored identi
 
 ### The engine config's precedence is a law, and it is tested
 
-A tree with both files reads the YAML. `linkCheck`, `twitter`, `jsonLd`, `basePath` and `outputDir` are decisions the site made for this engine, not identity, so the engine config wins wherever it declares a key. The battery pins all of it: identity-only runs and bakes the right name and url, both-present reads the YAML and ignores the identity, and a nameless identity refuses.
+A tree with both files reads the YAML and never consults the identity: `linkCheck`, `twitter`, `jsonLd`, `basePath` and `outputDir` are decisions the site made for this engine, not identity. That makes deleting the YAML a real behavior change, so the fallback announces itself on stdout (`[freestruct] identity: site.config.js (no engine config; linkCheck, twitter, jsonLd, basePath and outputDir stay at their defaults)`) rather than quietly turning a site that checked its links into one that does not. The battery pins all of it: identity-only runs and bakes the right name and url and prints that line, both-present reads the YAML and ignores the identity, and a nameless identity refuses.
 
 ## [1.5.0] - 2026-11-03
 

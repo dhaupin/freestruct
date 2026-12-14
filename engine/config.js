@@ -434,6 +434,13 @@ export async function loadConfigAsync(cwd = process.cwd()) {
   }
 
   const configName = path.basename(identityPath);
+  // Loud on purpose: falling back to the identity means the engine knobs the
+  // site may have set in a deleted docs/freestruct.config.yml (linkCheck,
+  // twitter, jsonLd, basePath, outputDir) are at their defaults. A quiet
+  // fallback would turn "no config" into "a site that silently stopped
+  // checking its links".
+  console.log('[freestruct] identity: ' + configName
+    + ' (no engine config; linkCheck, twitter, jsonLd, basePath and outputDir stay at their defaults)');
   collectConfigDiagnostics(config, configName);
 
   // configDir is the docs root everywhere downstream (outputDir resolves

@@ -42,7 +42,7 @@ export default {
 };
 ```
 
-The engine config still wins wherever it declares a key, because this engine's own knobs (`linkCheck`, `twitter`, `jsonLd`, `basePath`, `outputDir`) are decisions the site made for this engine, not identity. So a tree can keep both: identity in `site.config.js`, engine behavior in `docs/freestruct.config.yml`.
+When `docs/freestruct.config.yml` exists it is read on its own and the identity is not consulted at all: `linkCheck`, `twitter`, `jsonLd`, `basePath` and `outputDir` are decisions the site made for this engine, not identity. So a tree can keep both, with the identity as the source and the YAML as this engine's own surface - but deleting the YAML is a real change of behavior, not just a cleanup, and the run says so when it falls back: `[freestruct] identity: site.config.js (no engine config; linkCheck, twitter, jsonLd, basePath and outputDir stay at their defaults)`.
 
 One consequence worth knowing: `loadConfig()` stays synchronous and YAML-only, and `loadConfigAsync()` is what reads an identity file, because an ES module can only be loaded asynchronously. The CLI uses the async one everywhere.
 

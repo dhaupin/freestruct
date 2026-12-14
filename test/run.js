@@ -765,6 +765,9 @@ test('identity: site.config.js supplies the name and url when there is no engine
     assert.strictEqual(validate.status, 0, validate.stderr);
     assert.includes(validate.stdout, 'config ok');
     assert.includes(validate.stdout, 'site.config.js');
+    // The fallback is loud: the engine knobs a deleted YAML would have set are
+    // at their defaults, and the site is told so rather than left to notice.
+    assert.includes(validate.stdout, 'no engine config; linkCheck, twitter, jsonLd, basePath and outputDir stay at their defaults');
 
     runInject(c);
     const html = read(c, 'docs/_site/index.html');

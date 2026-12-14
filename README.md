@@ -20,7 +20,7 @@ npm install --save-dev freestruct
 
 ### 2. Create the config
 
-Create `docs/freestruct.config.yml` next to your docs folder (the legacy name `docs/ssr-config.yml` is still read; discovery walks upward from your cwd). A tree that already carries a coreforge `site.config.js` can skip this file entirely: freestruct reads `name`, `url`, `description` and `author` from it, and the engine config still wins wherever both declare a key:
+Create `docs/freestruct.config.yml` next to your docs folder (the legacy name `docs/ssr-config.yml` is still read; discovery walks upward from your cwd). A tree that already carries a coreforge `site.config.js` can skip this file entirely: freestruct reads `name`, `url`, `description` and `author` from it, and says so on the run, because this engine's own knobs (`linkCheck`, `twitter`, `jsonLd`, `basePath`, `outputDir`) then stay at their defaults. When both files exist the YAML is read on its own:
 
 ```yaml
 # docs/freestruct.config.yml
