@@ -6,12 +6,21 @@
 
 import fs from 'fs';
 import path from 'path';
+import { pathToFileURL } from 'url';
 import { load as yamlLoad } from 'js-yaml';
 
 export class ConfigError extends Error {}
 
 export const CONFIG_NEW = ['freestruct.config.yml'];
 export const CONFIG_LEGACY = ['ssr-config.yml'];
+
+// The site identity, one authored file at the tree root (coreforge's shape,
+// and the family's shared one). An engine reads the keys it needs from it, so
+// a site does not restate its own name and url per tool. The identity is the
+// BASE layer: docs/freestruct.config.yml still wins wherever it declares a
+// key, because this engine's knobs (linkCheck, twitter, jsonLd, basePath)
+// belong to the site that chose them, not to the identity.
+export const IDENTITY_NEW = ['site.config.js'];
 
 // Every flag freestruct understands. Phase 2 contract: documented, schema-
 // checked, warn-and-continue on the unknown; nothing dies silently in config
@@ -50,6 +59,43 @@ export function findConfigPath(cwd = process.cwd()) {
     if (parent === dir) return null;
     dir = parent;
   }
+}
+
+/** Walk upward from cwd looking for the shared site identity file. */
+export function findIdentityPath(cwd = process.cwd()) {
+  let dir = path.resolve(cwd);
+  for (;;) {
+    for (const name of IDENTITY_NEW) {
+      const candidate = path.join(dir, name);
+      if (fs.existsSync(candidate)) return candidate;
+    }
+    const parent = path.dirname(dir);
+    if (parent === dir) return null;
+    dir = parent;
+  }
+}
+
+// Identity -> this engine's config shape. Only the keys freestruct reads are
+// carried; every other key in site.config.js belongs to the shell or another
+// engine, and is ignored rather than passed through, so a change to that
+// file's surface can never reach a page by accident.
+export function identityToConfig(identity) {
+  const site = {};
+  if (typeof identity.name === 'string' && identity.name !== '') site.name = identity.name;
+  if (typeof identity.url === 'string' && identity.url !== '') site.url = identity.url;
+  if (typeof identity.description === 'string' && identity.description !== '') site.description = identity.description;
+
+  const config = { site };
+  const author = identity.author;
+  if (typeof author === 'string' && author !== '') {
+    config.author = { name: author };
+  } else if (author && typeof author === 'object' && !Array.isArray(author)) {
+    const out = {};
+    if (typeof author.name === 'string' && author.name !== '') out.name = author.name;
+    if (typeof author.url === 'string' && author.url !== '') out.url = author.url;
+    if (Object.keys(out).length > 0) config.author = out;
+  }
+  return config;
 }
 
 /** Collect human-readable diagnostics (warnings) for a parsed config. */
@@ -314,7 +360,7 @@ export function collectConfigDiagnostics(config, configName) {
 export function loadConfig(cwd = process.cwd()) {
   const configPath = findConfigPath(cwd);
   if (!configPath) {
-    throw new ConfigError(`Config not found: docs/freestruct.config.yml (legacy docs/ssr-config.yml also accepted; searched upward from ${cwd})`);
+    throw new ConfigError(`Config not found: docs/freestruct.config.yml (legacy docs/ssr-config.yml also accepted, and site.config.js when neither exists; searched upward from ${cwd})`);
   }
 
   let parsed;
@@ -348,4 +394,53 @@ export function loadConfig(cwd = process.cwd()) {
     configName,
     configDir: path.dirname(configPath),
   };
+}
+
+/**
+ * The config for a tree that may have no engine config at all.
+ *
+ * A tree with docs/freestruct.config.yml gets exactly what loadConfig has
+ * always returned. A tree with only the shared identity file gets the identity
+ * keys this engine reads, and its own knobs stay at their defaults. Async
+ * because the identity is an ES module and this engine's Node floor is 20,
+ * where `require()` cannot load one.
+ */
+export async function loadConfigAsync(cwd = process.cwd()) {
+  if (findConfigPath(cwd)) return loadConfig(cwd);
+
+  const identityPath = findIdentityPath(cwd);
+  if (!identityPath) {
+    throw new ConfigError(`Config not found: docs/freestruct.config.yml or site.config.js (legacy docs/ssr-config.yml also accepted; searched upward from ${cwd})`);
+  }
+
+  let identity;
+  try {
+    identity = (await import(pathToFileURL(identityPath).href)).default;
+  } catch (e) {
+    throw new ConfigError('Identity load error in ' + path.basename(identityPath) + ': ' + e.message);
+  }
+  if (!identity || typeof identity !== 'object' || Array.isArray(identity)) {
+    throw new ConfigError('Invalid ' + path.basename(identityPath) + ': the default export must be an object');
+  }
+
+  const config = identityToConfig(identity);
+  if (!config.site.url || !config.site.name) {
+    throw new ConfigError('Invalid ' + path.basename(identityPath) + ': name and url are required');
+  }
+
+  if (process.env.FREESTRUCT_URL) {
+    console.log('[freestruct] env override: site.url -> ' + process.env.FREESTRUCT_URL);
+    config.site.url = process.env.FREESTRUCT_URL;
+  }
+
+  const configName = path.basename(identityPath);
+  collectConfigDiagnostics(config, configName);
+
+  // configDir is the docs root everywhere downstream (outputDir resolves
+  // against it). The identity sits at the tree root, so its docs/ is the peer
+  // directory; an identity that already lives inside docs/ needs no join.
+  const identityDir = path.dirname(identityPath);
+  const configDir = path.basename(identityDir) === 'docs' ? identityDir : path.join(identityDir, 'docs');
+
+  return { config, configPath: identityPath, configName, configDir };
 }

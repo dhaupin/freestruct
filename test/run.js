@@ -179,7 +179,7 @@ test('README, package.json and CHANGELOG agree on one version (1.5.0 owner pin)'
   // 1.1.0 on 2026-10-25 with the first post-stable surface, and to 1.2.0 on
   // 2026-10-28 with the post-queue engine sweep. The manual npm bootstrap is
   // done; only the tag remains owner-gated (see labs/TASKS.md VERSION POLICY).
-  assert.strictEqual(pkg.version, '1.5.0', 'version pinned at 1.5.0 by owner call - see the VERSION POLICY in labs/TASKS.md first');
+  assert.strictEqual(pkg.version, '1.6.0', 'version pinned at 1.6.0 by owner call - see the VERSION POLICY in labs/TASKS.md first');
 });
 
 // ---------- version-truth census (issue #41) ----------
@@ -741,6 +741,75 @@ test('defaults: build hash is content-derived (deterministic, idempotent, conten
     run(c);
     const after = read(c, 'docs/_site/index.html').match(/<meta name="freestruct-build" content="([0-9a-f]{8})"/)[1];
     assert.notStrictEqual(before, after, 'content change produces a new hash');
+  } finally { rmDir(c); }
+});
+
+test('identity: site.config.js supplies the name and url when there is no engine config', async () => {
+  const c = scenario('main');
+  try {
+    // The coreforge shape: one identity file at the tree root, no
+    // docs/freestruct.config.yml at all.
+    fs.rmSync(path.join(c, 'docs', 'ssr-config.yml'));
+    fs.writeFileSync(path.join(c, 'site.config.js'), [
+      'export default {',
+      "  name: 'Identity Site',",
+      "  url: 'https://identity.test',",
+      "  description: 'the shared identity shape',",
+      "  author: { name: 'The Yard', url: 'https://yard.test' },",
+      "  theme: { pack: 'paper' },",
+      '};',
+      '',
+    ].join('\n'));
+
+    const validate = spawnSync(process.execPath, [INJECT, 'validate'], { cwd: c, encoding: 'utf8' });
+    assert.strictEqual(validate.status, 0, validate.stderr);
+    assert.includes(validate.stdout, 'config ok');
+    assert.includes(validate.stdout, 'site.config.js');
+
+    runInject(c);
+    const html = read(c, 'docs/_site/index.html');
+    assert.includes(html, 'Identity Site');
+    assert.includes(html, 'https://identity.test/');
+    assert.includes(html, 'the shared identity shape');
+
+    // A key the engine does not read is ignored, never carried onto a page.
+    assert.ok(!html.includes('paper'), 'theme.pack belongs to the shell, not to freestruct');
+  } finally { rmDir(c); }
+});
+
+test('identity: the site\'s own freestruct.config.yml still wins over site.config.js', async () => {
+  const c = scenario('main');
+  try {
+    // Both present: the engine config is the site's own surface, so its
+    // values stand and the identity only fills what it leaves out.
+    fs.writeFileSync(path.join(c, 'site.config.js'), [
+      'export default {',
+      "  name: 'Identity Site',",
+      "  url: 'https://identity.test',",
+      '};',
+      '',
+    ].join('\n'));
+    const validate = spawnSync(process.execPath, [INJECT, 'validate'], { cwd: c, encoding: 'utf8' });
+    assert.strictEqual(validate.status, 0, validate.stderr);
+    assert.ok(/freestruct\.config\.yml|ssr-config\.yml/.test(validate.stdout), 'the engine config is the one that was read: ' + validate.stdout);
+    assert.ok(!validate.stdout.includes('site.config.js'), 'the engine config is the one that was read');
+
+    runInject(c);
+    const html = read(c, 'docs/_site/index.html');
+    assert.ok(!html.includes('Identity Site'), 'the engine config wins on a key it declares');
+    assert.ok(!html.includes('https://identity.test'), 'the engine config wins on url too');
+  } finally { rmDir(c); }
+});
+
+test('identity: a malformed or nameless site.config.js refuses by name', async () => {
+  const c = scenario('main');
+  try {
+    fs.rmSync(path.join(c, 'docs', 'ssr-config.yml'));
+    fs.writeFileSync(path.join(c, 'site.config.js'), 'export default { name: \'No Url\' };\n');
+    const res = spawnSync(process.execPath, [INJECT, 'validate'], { cwd: c, encoding: 'utf8' });
+    assert.notStrictEqual(res.status, 0);
+    assert.includes(res.stderr, 'name and url are required');
+    assert.includes(res.stderr, 'site.config.js');
   } finally { rmDir(c); }
 });
 
@@ -4644,13 +4713,13 @@ test('verify-release helper: the pack ladder passes on THIS tree and refuses a s
   try {
     const packed = spawnSync('npm', ['pack', '--pack-destination', dest], { cwd: ROOT, encoding: 'utf8', timeout: 120000 });
     assert.strictEqual(packed.status, 0, `npm pack failed: ${packed.stderr}`);
-    const tgz = path.join(dest, 'freestruct-1.5.0.tgz');
+    const tgz = path.join(dest, 'freestruct-1.6.0.tgz');
     assert.ok(fs.existsSync(tgz), `npm pack produced nothing at ${tgz}`);
     const rv = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'verify-release.cjs'), '--pack', tgz, '--allow', 'packs/'], { cwd: ROOT, encoding: 'utf8', timeout: 300000 });
     const out = rv.stdout + rv.stderr;
     assert.strictEqual(rv.status, 0, `the pack ladder failed on this tree (${rv.status}):\n${out}`);
-    assert.includes(out, 'PASS identity: freestruct@1.5.0', 'the tarball identity is judged');
-    assert.includes(out, 'PASS installed bin freestruct --version -> 1.5.0', 'the installed bin answers --version');
+    assert.includes(out, 'PASS identity: freestruct@1.6.0', 'the tarball identity is judged');
+    assert.includes(out, 'PASS installed bin freestruct --version -> 1.6.0', 'the installed bin answers --version');
     assert.ok(!/SKIP consumer install[\s\S]*VERIFIED/.test(out) || out.includes('SKIP consumer install'),
       'a network skip is named, never silent');
   } finally { rmDir(dest); }
@@ -4661,7 +4730,7 @@ test('verify-release helper: the pack ladder passes on THIS tree and refuses a s
   const bad = fs.mkdtempSync(path.join(os.tmpdir(), 'freestruct-badpack-'));
   try {
     fs.mkdirSync(path.join(bad, 'package', 'labs'), { recursive: true });
-    fs.writeFileSync(path.join(bad, 'package', 'package.json'), JSON.stringify({ name: 'freestruct', version: '1.5.0' }));
+    fs.writeFileSync(path.join(bad, 'package', 'package.json'), JSON.stringify({ name: 'freestruct', version: '1.6.0' }));
     fs.writeFileSync(path.join(bad, 'package', 'labs', 'secret.md'), 'should never ship');
     const badTgz = path.join(bad, 'bad.tgz');
     const tar = spawnSync('tar', ['-czf', badTgz, '-C', bad, 'package'], { encoding: 'utf8' });
@@ -4683,7 +4752,7 @@ test('verify-release helper: the pack ladder survives a phone npm whose --dry-ru
   try {
     const packed = spawnSync('npm', ['pack', '--pack-destination', work], { cwd: ROOT, encoding: 'utf8', timeout: 120000 });
     assert.strictEqual(packed.status, 0, `npm pack failed: ${packed.stderr}`);
-    const tgz = path.join(work, 'freestruct-1.5.0.tgz');
+    const tgz = path.join(work, 'freestruct-1.6.0.tgz');
     const bin = path.join(work, 'bin');
     fs.mkdirSync(bin);
     const realNpm = spawnSync('which', ['npm'], { encoding: 'utf8' }).stdout.trim();

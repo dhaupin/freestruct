@@ -8,6 +8,22 @@ All notable changes to freestruct will be documented here.
 
 - **Agent time is a house rule.** `AGENTS.md` carries the maintainer policy near the top: stop when done, stop when stuck, spend budget on understanding, leave the trail. It is prose policy, not a battery check (railyard#125).
 
+## [1.6.0] - 2026-12-14
+
+The identity file. A site built on coreforge already carries one authored identity file, `site.config.js`, and `sync` derives this engine's YAML from it. That derivation made the engine unable to run without the derived copy, which is backwards: the identity is the source, and an engine should read it. Now it does.
+
+**One action item for a consumer that calls the engine as a library:** `runInject()` returns a promise. An ES module cannot be loaded synchronously, so the run is async. The bin shim awaits it, and the module deliberately carries no top-level await, because the package entry is an ES module that CommonJS consumers `require()` and Node refuses that shape - the pack ladder's consumer probe caught the first attempt. A caller that invoked `runInject()` and returned would now return before the first write.
+
+### A tree with only an identity could not run at all
+
+`loadConfig()` walked upward for `docs/freestruct.config.yml`, and finding nothing it exited with a config error. A coreforge tree has both files today because `sync` writes the YAML, but the YAML is derived: delete it, or stamp a tree that ships only the identity, and the docs pass refuses to run on a site that states its own name and url in one file.
+
+`loadConfigAsync()` reads the identity when there is no engine config. It carries `name`, `url`, `description` and `author`, and nothing else: every other key in `site.config.js` belongs to the shell or another engine, so it is ignored rather than passed through, and a change to that file's surface can never reach a page by accident. A malformed identity refuses by name (`name and url are required`), and a missing one still names both files it looked for.
+
+### The engine config's precedence is a law, and it is tested
+
+A tree with both files reads the YAML. `linkCheck`, `twitter`, `jsonLd`, `basePath` and `outputDir` are decisions the site made for this engine, not identity, so the engine config wins wherever it declares a key. The battery pins all of it: identity-only runs and bakes the right name and url, both-present reads the YAML and ignores the identity, and a nameless identity refuses.
+
 ## [1.5.0] - 2026-11-03
 
 The correctness round. The audit learned to grade a site instead of grading one page at a time, a `site.url` carrying a query or fragment can no longer swallow every appended slug, and the npm parity gate that claimed to prove the package is discoverable proved nothing until now. Each fix was reproduced through the real engine before it was fixed, and each carries a test that fails without it.
