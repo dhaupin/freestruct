@@ -210,7 +210,7 @@ State of this list as of Pass 20 (truth-up over the stale entries below it in th
 - No repo-side gate remains open on the freestruct side: battery (49 pins), docs audit (7 gates), template sync, tarball e2e, crashtest pack selftest
   + docs dogfood and the version-truth pin are all CI-green on main.
 
-**Reminder (current truth):** the pin wall enforces 1.5.0 everywhere - the correctness round (cross-page audit, base-url seam, npm parity teeth), owner bump applied 2026-11-03 (the 1.4.1 pack-distribution fix poststruct#79 landed 2026-11-13 (the 1.4.0 light-mode + breadcrumb-kit + family-plumbing round landed 2026-11-13 (the 1.3.0 external-audit SSRF guard landed 2026-11-06, the 1.2.0 post-queue engine sweep 2026-10-28, the 1.1.0 post-stable surface 2026-10-25, the 1.0.0 first-stable 2026-10-22).
+**Reminder (current truth):** the pin wall enforces 1.6.0 everywhere - the identity-file round (a coreforge `site.config.js` is read when there is no engine config), owner bump applied 2026-12-14 (before that, 1.5.0 was the correctness round - cross-page audit, base-url seam, npm parity teeth - applied 2026-11-03 (the 1.4.1 pack-distribution fix poststruct#79 landed 2026-11-13 (the 1.4.0 light-mode + breadcrumb-kit + family-plumbing round landed 2026-11-13 (the 1.3.0 external-audit SSRF guard landed 2026-11-06, the 1.2.0 post-queue engine sweep 2026-10-28, the 1.1.0 post-stable surface 2026-10-25, the 1.0.0 first-stable 2026-10-22).
 
 ### Pass 22 - the issue sweep, all eight open items (done, on 1.0.0)
 

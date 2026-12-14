@@ -34,7 +34,7 @@ import fs from 'fs';
 import path from 'path';
 import { pathToFileURL, fileURLToPath } from 'url';
 
-import { loadConfig } from './config.js';
+import { loadConfigAsync } from './config.js';
 import { getHtmlFiles, buildPages, computeBuildHash, htmlIsNoindex, hasSeoType, dedupeBySlug } from './scan.js';
 import { injectPage, addReadingTime, addLastModified, addLazyLoading, addTableWrap } from './seo.js';
 import { generateSitemap, generateRobots, generateFeed } from './xmllike.js';
@@ -148,11 +148,11 @@ function printHelp() {
  * (collectConfigDiagnostics runs inside loadConfig); a fatal config error
  * exits EXIT_CONFIG, honoring --tolerant like every other fatal.
  */
-function cmdValidate() {
+async function cmdValidate() {
   parseArgs(afterCommand('validate'), { command: 'validate' });
   let loaded;
   try {
-    loaded = loadConfig(process.cwd());
+    loaded = await loadConfigAsync(process.cwd());
   } catch (e) {
     fail(e.message, EXIT_CONFIG);
   }
@@ -196,7 +196,11 @@ function cmdInit() {
 
 const STRICT = _flags.includes('--strict');
 
-export function runInject(options = {}) {
+// Async since the identity file landed: a tree with no engine config has its
+// name and url read from site.config.js, and an ES module can only be loaded
+// asynchronously. Callers await it; a run that is not awaited can exit before
+// its first write.
+export async function runInject(options = {}) {
   // Subcommand exclusivity: validate/init/help/audit/indexnow dispatch and
   // exit during the module body - the full pass must never run alongside
   // them (with --external the only path that lives past the import, this
@@ -213,7 +217,7 @@ export function runInject(options = {}) {
 
   let loaded;
   try {
-    loaded = loadConfig(cwd);
+    loaded = await loadConfigAsync(cwd);
   } catch (e) {
     fail(e.message, EXIT_CONFIG);
   }
@@ -473,7 +477,7 @@ async function cmdAudit() {
   let config = null;
   let configDir = process.cwd();
   try {
-    const loaded = loadConfig(process.cwd());
+    const loaded = await loadConfigAsync(process.cwd());
     config = loaded.config;
     configDir = loaded.configDir;
   } catch (e) {
@@ -524,7 +528,7 @@ async function cmdIndexNow() {
   let config = null;
   let configDir = process.cwd();
   try {
-    const loaded = loadConfig(process.cwd());
+    const loaded = await loadConfigAsync(process.cwd());
     config = loaded.config;
     configDir = loaded.configDir;
   } catch (e) {
@@ -551,7 +555,7 @@ async function cmdIndexNow() {
   process.exit(result.ok ? EXIT_OK : 1);
 }
 
-if (_firstArg === 'validate') cmdValidate();
+if (_firstArg === 'validate') cmdValidate().catch((e) => fail('validate: ' + (e && e.message ? e.message : e)));
 if (_firstArg === 'init') cmdInit();
 if (_firstArg === 'audit') cmdAudit().catch((e) => fail('audit: ' + (e && e.message ? e.message : e)));
 if (_firstArg === 'indexnow') { cmdIndexNow(); }
@@ -565,4 +569,4 @@ const argvReal = process.argv[1]
   : '';
 const moduleReal = fileURLToPath(import.meta.url);
 const invokedAsMain = argvReal === moduleReal || import.meta.url === pathToFileURL(process.argv[1] || '').href;
-if (invokedAsMain) runInject();
+if (invokedAsMain) runInject().catch((e) => fail('run: ' + (e && e.message ? e.message : e)));
