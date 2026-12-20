@@ -4,6 +4,12 @@ All notable changes to freestruct will be documented here.
 
 ## [Unreleased]
 
+### Added (2026-12-20): the site identity is one file, and the battery refuses drift
+
+- **`site.config.js` is the declaration; `site-identity` (exact devDependency) is the contract.** The name, url, description, author, repo and docs mount of this site now live in one place instead of being restated in `docs/_config.yml` and `docs/freestruct.config.yml`.
+- **`test/site-identity.test.cjs` is the drift leg.** It holds the declaration to the published contract, then reads the two files the docs lane actually serves: the engine config's `site:` block must carry the identity's name, url and description, and `_config.yml`'s `title` plus `url` + `baseurl` must resolve to the mount the identity declares. Both files are hand-kept, so nothing else noticed when one moved.
+- **The docs meta description is deliberately not compared.** `_config.yml`'s description is sized for the docs pages' meta window; the identity's is the site's one line. Forcing them equal would make one of the two files lie.
+
 ### Changed (2026-12-02)
 
 - **Agent time is a house rule.** `AGENTS.md` carries the maintainer policy near the top: stop when done, stop when stuck, spend budget on understanding, leave the trail. It is prose policy, not a battery check (railyard#125).

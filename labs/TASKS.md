@@ -932,3 +932,10 @@ as a surface, and the arc is one: the audit gained four site-level checks.
 
 - `AGENTS.md` carries the Agent time policy (railyard#125) near the top, before the house structure. Prose policy, not a battery check.
 - Gates: `npm run gate` green.
+
+### 2026-12-20 - session: the site identity is one file
+
+- **`site.config.js` + `site-identity@1.0.0` (exact devDependency) + `test/site-identity.test.cjs`.** The declaration is new; the contract is the package the family ships (`dhaupin/site-identity` 1.0.0, published today). The leg holds the declaration to the contract, then holds the two hand-kept files the docs lane serves to it: `docs/freestruct.config.yml`'s `site:` block, and `_config.yml`'s `title` plus `url` + `baseurl` resolving to the declared mount.
+- **Why a leg and not a generator:** both files are hand-maintained and the engine reads them directly, so a rename would deploy docs announcing the old name and inject JSON-LD for a site the identity no longer describes. Nothing in the battery compared them before.
+- **The docs description is excluded on purpose.** `_config.yml`'s is the docs pages' meta description (sized for the meta window); the identity's is the site's one line. Comparing them would force one file to lie.
+- Wired into `npm test` after the existing legs, so `npm run gate` runs it. `files` in package.json stays explicit (`bin/ engine/ init/ packs/`), so the declaration does not ship in the tarball.
