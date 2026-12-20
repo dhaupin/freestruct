@@ -6,6 +6,8 @@ Build your docs with any SSG - Jekyll, Hugo, Docusaurus, MkDocs, VitePress, Astr
 
 Part of the [Creadev](https://creadev.org) doc-system family - the same docs frame and engineering conventions as its siblings (see Project family below).
 
+Site: <https://freestruct.creadev.org>. Docs: <https://docs.creadev.org/freestruct>.
+
 ---
 
 ## Quick start
