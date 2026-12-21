@@ -4,6 +4,16 @@ All notable changes to freestruct will be documented here.
 
 ## [Unreleased]
 
+### Added (2026-12-20): the suite launcher in the docs header (#102)
+
+The docs were a dead end: a reader who landed on them had no path to the sibling products, and the family's crosslink mesh only works where every site carries the same list from the same source. The header now carries the launcher the other family sites carry - a 3x3 grid button, left of the search trigger, that opens the suite's product list.
+
+- **`docs/_includes/apps-menu.html`** is the coreforge include verbatim: a native `<details>` disclosure, so it opens with Enter/Space and no JavaScript, and survives a static build.
+- **`docs/_config.yml` gains `apps:`** - 21 entries transcribed from the family roster (railyard `packs/public/family/members/*.json`, rendered by `govstruct render apps`, manifest `sha256:3efaa43f...`), with a comment saying re-render rather than hand-type. An empty list renders nothing.
+- **`docs/assets/apps-menu.css`** rides the theme tokens for every colour (`--surface`, `--line`, `--ink`, `--ink-soft`, `--accent`, `--raised`). Spacing and radii follow this layout's own idiom: the shell's `--space-*` / `--radius-*` scale is not in this theme, and adding it for one component would be a second palette.
+- **Escape and click-outside close it.** A `<details>` gives away neither, and the two listeners live with the existing search-modal keydown handler.
+- Cherry-pickers must act: the layout renders the include as the first child of `.header-right`, so a fork of `default.html` needs that line and the four scoping rules that make the toggle read as a header button.
+
 ### Added (2026-12-20): the site identity is one file, and the battery refuses drift
 
 - **`site.config.js` is the declaration; `site-identity` (exact devDependency) is the contract.** The name, url, description, author, repo and docs mount of this site now live in one place instead of being restated in `docs/_config.yml` and `docs/freestruct.config.yml`.
