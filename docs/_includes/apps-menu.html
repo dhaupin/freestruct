@@ -1,0 +1,27 @@
+{%- comment -%}
+The suite launcher for the docs header: one list transcribed from the family
+roster (railyard `packs/public/family/members/*.json`, rendered by
+`govstruct render apps`) into `apps:` in docs/_config.yml. Markup is the
+coreforge include verbatim; it rides as the first child of `.header-right`,
+left of the search trigger. An empty `apps` list renders nothing.
+{%- endcomment -%}
+{%- if site.apps and site.apps.size > 0 -%}
+<details class="apps-menu">
+  <summary class="apps-menu__toggle" aria-label="Apps menu">
+    <svg class="apps-menu__grid" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="5" r="1.9"/><circle cx="12" cy="5" r="1.9"/><circle cx="19" cy="5" r="1.9"/><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/><circle cx="5" cy="19" r="1.9"/><circle cx="12" cy="19" r="1.9"/><circle cx="19" cy="19" r="1.9"/></svg>
+  </summary>
+  <nav class="apps-menu__pane" aria-label="Suite apps">
+    <ul class="apps-menu__list">
+      {%- for app in site.apps %}
+      <li class="apps-menu__item">
+        <a class="apps-menu__link" href="{{ app.url }}">
+          <span class="apps-menu__name">{{ app.name }}</span>
+          {%- if app.blurb %}<span class="apps-menu__blurb">{{ app.blurb }}</span>{% endif %}
+        </a>
+      </li>
+      {%- endfor %}
+    </ul>
+  </nav>
+</details>
+<link rel="stylesheet" href="{{ '/assets/apps-menu.css' | relative_url }}">
+{%- endif -%}

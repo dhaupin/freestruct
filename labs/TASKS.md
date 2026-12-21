@@ -939,3 +939,12 @@ as a surface, and the arc is one: the audit gained four site-level checks.
 - **Why a leg and not a generator:** both files are hand-maintained and the engine reads them directly, so a rename would deploy docs announcing the old name and inject JSON-LD for a site the identity no longer describes. Nothing in the battery compared them before.
 - **The docs description is excluded on purpose.** `_config.yml`'s is the docs pages' meta description (sized for the meta window); the identity's is the site's one line. Comparing them would force one file to lie.
 - Wired into `npm test` after the existing legs, so `npm run gate` runs it. `files` in package.json stays explicit (`bin/ engine/ init/ packs/`), so the declaration does not ship in the tarball.
+
+### 2026-12-20 - session: the suite launcher in the header (#102)
+
+- **Copied, not invented.** `docs/_includes/apps-menu.html` is coreforge's include verbatim (`<details>` disclosure, no JS to open); the payload is the family roster's `apps` list, transcribed into `docs/_config.yml` with the manifest checksum in the comment so the next reader re-renders instead of typing.
+- **The CSS had to bend to this theme.** The shell's include CSS rides `--space-*` / `--radius-*`; this theme has only the colour tokens. Adding a spacing scale for one component would be a second palette, so colours are tokens and the rhythm is the layout's own literal idiom (8px/10px, 6px radius) - the same choice the surrounding header already makes.
+- **Two affordances a `<details>` does not give away.** Escape and click-outside close the pane; both listeners sit beside the existing search-modal keydown handler.
+- **`sync-templates.mjs` does not own this file.** The layout and the new include are outside the `_freestruct/` sync set, so `sync:check` is unaffected - verified, not assumed.
+- Receipts: `npm run lint:docs` all gates clean; `npm test` green (5 + 3 node legs, site-identity leg included); `sync:check` 0; `lint:pins` PASS (18 refs); `lint:prestruct-pins` PASS; `lint:claims` PASS (51 files); `packs:selftest` 0. The docs build itself is CI's - no Ruby in this sandbox.
+
