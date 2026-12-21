@@ -210,7 +210,7 @@ State of this list as of Pass 20 (truth-up over the stale entries below it in th
 - No repo-side gate remains open on the freestruct side: battery (49 pins), docs audit (7 gates), template sync, tarball e2e, crashtest pack selftest
   + docs dogfood and the version-truth pin are all CI-green on main.
 
-**Reminder (current truth):** the pin wall enforces 1.6.0 everywhere - the identity-file round (a coreforge `site.config.js` is read when there is no engine config), owner bump applied 2026-12-14 (before that, 1.5.0 was the correctness round - cross-page audit, base-url seam, npm parity teeth - applied 2026-11-03 (the 1.4.1 pack-distribution fix poststruct#79 landed 2026-11-13 (the 1.4.0 light-mode + breadcrumb-kit + family-plumbing round landed 2026-11-13 (the 1.3.0 external-audit SSRF guard landed 2026-11-06, the 1.2.0 post-queue engine sweep 2026-10-28, the 1.1.0 post-stable surface 2026-10-25, the 1.0.0 first-stable 2026-10-22).
+**Reminder (current truth):** the pin wall enforces 1.7.0 everywhere - the identity-contract and suite-launcher round (a coreforge `site.config.js` is read when there is no engine config), owner bump applied 2026-12-14 (before that, 1.5.0 was the correctness round - cross-page audit, base-url seam, npm parity teeth - applied 2026-11-03 (the 1.4.1 pack-distribution fix poststruct#79 landed 2026-11-13 (the 1.4.0 light-mode + breadcrumb-kit + family-plumbing round landed 2026-11-13 (the 1.3.0 external-audit SSRF guard landed 2026-11-06, the 1.2.0 post-queue engine sweep 2026-10-28, the 1.1.0 post-stable surface 2026-10-25, the 1.0.0 first-stable 2026-10-22).
 
 ### Pass 22 - the issue sweep, all eight open items (done, on 1.0.0)
 
@@ -947,4 +947,11 @@ as a surface, and the arc is one: the audit gained four site-level checks.
 - **Two affordances a `<details>` does not give away.** Escape and click-outside close the pane; both listeners sit beside the existing search-modal keydown handler.
 - **`sync-templates.mjs` does not own this file.** The layout and the new include are outside the `_freestruct/` sync set, so `sync:check` is unaffected - verified, not assumed.
 - Receipts: `npm run lint:docs` all gates clean; `npm test` green (5 + 3 node legs, site-identity leg included); `sync:check` 0; `lint:pins` PASS (18 refs); `lint:prestruct-pins` PASS; `lint:claims` PASS (51 files); `packs:selftest` 0. The docs build itself is CI's - no Ruby in this sandbox.
+
+## 2026-12-21 - the 1.7.0 cut (identity contract + suite launcher)
+
+- **1.6.0 -> 1.7.0, minor.** `[Unreleased]` becomes `[1.7.0] - 2026-12-21`: the `site-identity` contract over the identity, the engine config and the docs lane's `_config.yml`, plus the docs header's suite launcher (#102).
+- **The whole surface set moved in one commit**, and the census legs found three of them I had missed - `DEPLOY.md:73`, `DEPLOY.md:130` and the pass-log reminder line - which is exactly what the #41 leg is for. Moved: `package.json`, `package-lock.json`, `init/VERSION`, the README current-release line + a new `## v1.7.0` section, `AGENTS.md`, `CONTRIBUTING.md`, `DEPLOY.md` (both claims), the `publish.yml` tag example, the pass-log reminder, the battery's version pin (`test/run.js:182`) and the pack-e2e tarball refs.
+- Receipts: `npm test` 204/204; `lint:docs` all gates clean.
+- **No tag.** The tag is the owner gate - the ladder publishes on `v*`.
 

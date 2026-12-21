@@ -4,6 +4,8 @@ All notable changes to freestruct will be documented here.
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-21
+
 ### Added (2026-12-20): the suite launcher in the docs header (#102)
 
 The docs were a dead end: a reader who landed on them had no path to the sibling products, and the family's crosslink mesh only works where every site carries the same list from the same source. The header now carries the launcher the other family sites carry - a 3x3 grid button, left of the search trigger, that opens the suite's product list.
