@@ -4,6 +4,30 @@ All notable changes to freestruct will be documented here.
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-21
+
+### Changed (2026-12-21): the engine validates the identity through `site-identity` (#376)
+
+`loadConfigAsync` used to hand-check the identity it read (`if (!config.site.url || !config.site.name)`), which caught a missing field and nothing else - a `url` of `https://u:p@e.test` loaded cleanly and was then joined into every canonical, `og:url` and sitemap entry the engine writes. It now runs `validateSite` from `site-identity` and refuses with the package's own sentences, so the shell, prestruct and this engine name one cause in one way. `site-identity` moves from devDependencies to dependencies (it is imported at load time now), pinned `1.0.1`.
+
+Two behaviour changes follow, both deliberate: an identity whose `url` or `docs.host` carries credentials, a query, a fragment or a path is a fatal config error at load, and an identity that declares an optional field (`description`, `author`) as an empty string is refused instead of tolerated. A tree that only ever wrote real values sees no difference. The battery's identity fixture had been asserting an `author` object (`{ name, url }`), a shape no tree in the family uses - corrected to the string the contract requires - and a new leg proves the credential refusal happens at load, not only in a test of the package.
+
+### Added (2026-12-20): the suite launcher in the docs header (#102)
+
+The docs were a dead end: a reader who landed on them had no path to the sibling products, and the family's crosslink mesh only works where every site carries the same list from the same source. The header now carries the launcher the other family sites carry - a 3x3 grid button, left of the search trigger, that opens the suite's product list.
+
+- **`docs/_includes/apps-menu.html`** is the coreforge include verbatim: a native `<details>` disclosure, so it opens with Enter/Space and no JavaScript, and survives a static build.
+- **`docs/_config.yml` gains `apps:`** - 21 entries transcribed from the family roster (railyard `packs/public/family/members/*.json`, rendered by `govstruct render apps`, manifest `sha256:3efaa43f...`), with a comment saying re-render rather than hand-type. An empty list renders nothing.
+- **`docs/assets/apps-menu.css`** rides the theme tokens for every colour (`--surface`, `--line`, `--ink`, `--ink-soft`, `--accent`, `--raised`). Spacing and radii follow this layout's own idiom: the shell's `--space-*` / `--radius-*` scale is not in this theme, and adding it for one component would be a second palette.
+- **Escape and click-outside close it.** A `<details>` gives away neither, and the two listeners live with the existing search-modal keydown handler.
+- Cherry-pickers must act: the layout renders the include as the first child of `.header-right`, so a fork of `default.html` needs that line and the four scoping rules that make the toggle read as a header button.
+
+### Added (2026-12-20): the site identity is one file, and the battery refuses drift
+
+- **`site.config.js` is the declaration; `site-identity` (exact devDependency) is the contract.** The name, url, description, author, repo and docs mount of this site now live in one place instead of being restated in `docs/_config.yml` and `docs/freestruct.config.yml`.
+- **`test/site-identity.test.cjs` is the drift leg.** It holds the declaration to the published contract, then reads the two files the docs lane actually serves: the engine config's `site:` block must carry the identity's name, url and description, and `_config.yml`'s `title` plus `url` + `baseurl` must resolve to the mount the identity declares. Both files are hand-kept, so nothing else noticed when one moved.
+- **The docs meta description is deliberately not compared.** `_config.yml`'s description is sized for the docs pages' meta window; the identity's is the site's one line. Forcing them equal would make one of the two files lie.
+
 ### Changed (2026-12-02)
 
 - **Agent time is a house rule.** `AGENTS.md` carries the maintainer policy near the top: stop when done, stop when stuck, spend budget on understanding, leave the trail. It is prose policy, not a battery check (railyard#125).

@@ -210,7 +210,7 @@ State of this list as of Pass 20 (truth-up over the stale entries below it in th
 - No repo-side gate remains open on the freestruct side: battery (49 pins), docs audit (7 gates), template sync, tarball e2e, crashtest pack selftest
   + docs dogfood and the version-truth pin are all CI-green on main.
 
-**Reminder (current truth):** the pin wall enforces 1.6.0 everywhere - the identity-file round (a coreforge `site.config.js` is read when there is no engine config), owner bump applied 2026-12-14 (before that, 1.5.0 was the correctness round - cross-page audit, base-url seam, npm parity teeth - applied 2026-11-03 (the 1.4.1 pack-distribution fix poststruct#79 landed 2026-11-13 (the 1.4.0 light-mode + breadcrumb-kit + family-plumbing round landed 2026-11-13 (the 1.3.0 external-audit SSRF guard landed 2026-11-06, the 1.2.0 post-queue engine sweep 2026-10-28, the 1.1.0 post-stable surface 2026-10-25, the 1.0.0 first-stable 2026-10-22).
+**Reminder (current truth):** the pin wall enforces 1.7.0 everywhere - the identity-contract and suite-launcher round (a coreforge `site.config.js` is read when there is no engine config), owner bump applied 2026-12-14 (before that, 1.5.0 was the correctness round - cross-page audit, base-url seam, npm parity teeth - applied 2026-11-03 (the 1.4.1 pack-distribution fix poststruct#79 landed 2026-11-13 (the 1.4.0 light-mode + breadcrumb-kit + family-plumbing round landed 2026-11-13 (the 1.3.0 external-audit SSRF guard landed 2026-11-06, the 1.2.0 post-queue engine sweep 2026-10-28, the 1.1.0 post-stable surface 2026-10-25, the 1.0.0 first-stable 2026-10-22).
 
 ### Pass 22 - the issue sweep, all eight open items (done, on 1.0.0)
 
@@ -932,3 +932,34 @@ as a surface, and the arc is one: the audit gained four site-level checks.
 
 - `AGENTS.md` carries the Agent time policy (railyard#125) near the top, before the house structure. Prose policy, not a battery check.
 - Gates: `npm run gate` green.
+
+### 2026-12-20 - session: the site identity is one file
+
+- **`site.config.js` + `site-identity@1.0.0` (exact devDependency) + `test/site-identity.test.cjs`.** The declaration is new; the contract is the package the family ships (`dhaupin/site-identity` 1.0.0, published today). The leg holds the declaration to the contract, then holds the two hand-kept files the docs lane serves to it: `docs/freestruct.config.yml`'s `site:` block, and `_config.yml`'s `title` plus `url` + `baseurl` resolving to the declared mount.
+- **Why a leg and not a generator:** both files are hand-maintained and the engine reads them directly, so a rename would deploy docs announcing the old name and inject JSON-LD for a site the identity no longer describes. Nothing in the battery compared them before.
+- **The docs description is excluded on purpose.** `_config.yml`'s is the docs pages' meta description (sized for the meta window); the identity's is the site's one line. Comparing them would force one file to lie.
+- Wired into `npm test` after the existing legs, so `npm run gate` runs it. `files` in package.json stays explicit (`bin/ engine/ init/ packs/`), so the declaration does not ship in the tarball.
+
+### 2026-12-20 - session: the suite launcher in the header (#102)
+
+- **Copied, not invented.** `docs/_includes/apps-menu.html` is coreforge's include verbatim (`<details>` disclosure, no JS to open); the payload is the family roster's `apps` list, transcribed into `docs/_config.yml` with the manifest checksum in the comment so the next reader re-renders instead of typing.
+- **The CSS had to bend to this theme.** The shell's include CSS rides `--space-*` / `--radius-*`; this theme has only the colour tokens. Adding a spacing scale for one component would be a second palette, so colours are tokens and the rhythm is the layout's own literal idiom (8px/10px, 6px radius) - the same choice the surrounding header already makes.
+- **Two affordances a `<details>` does not give away.** Escape and click-outside close the pane; both listeners sit beside the existing search-modal keydown handler.
+- **`sync-templates.mjs` does not own this file.** The layout and the new include are outside the `_freestruct/` sync set, so `sync:check` is unaffected - verified, not assumed.
+- Receipts: `npm run lint:docs` all gates clean; `npm test` green (5 + 3 node legs, site-identity leg included); `sync:check` 0; `lint:pins` PASS (18 refs); `lint:prestruct-pins` PASS; `lint:claims` PASS (51 files); `packs:selftest` 0. The docs build itself is CI's - no Ruby in this sandbox.
+
+## 2026-12-21 - the 1.7.0 cut (identity contract + suite launcher)
+
+- **1.6.0 -> 1.7.0, minor.** `[Unreleased]` becomes `[1.7.0] - 2026-12-21`: the `site-identity` contract over the identity, the engine config and the docs lane's `_config.yml`, plus the docs header's suite launcher (#102).
+- **The whole surface set moved in one commit**, and the census legs found three of them I had missed - `DEPLOY.md:73`, `DEPLOY.md:130` and the pass-log reminder line - which is exactly what the #41 leg is for. Moved: `package.json`, `package-lock.json`, `init/VERSION`, the README current-release line + a new `## v1.7.0` section, `AGENTS.md`, `CONTRIBUTING.md`, `DEPLOY.md` (both claims), the `publish.yml` tag example, the pass-log reminder, the battery's version pin (`test/run.js:182`) and the pack-e2e tarball refs.
+- Receipts: `npm test` 204/204; `lint:docs` all gates clean.
+- **No tag.** The tag is the owner gate - the ladder publishes on `v*`.
+
+## 2026-12-21 - the engine validates the identity through the package
+
+- **`loadConfigAsync` now runs `site-identity`'s `validateSite`** instead of its own `if (!config.site.url || !config.site.name)`. The old check caught a missing field and nothing else: `url: 'https://u:p@e.test'` loaded cleanly and was joined into every canonical, og:url and sitemap entry the engine writes. The package names the shape, so the shell, prestruct and this engine refuse one cause in one way.
+- **`site-identity` moved from devDependencies to dependencies** (pinned 1.0.1) - it is imported at load time now, so it belongs in the runtime set. freestruct already carried `js-yaml`, so this is not a new dependency posture.
+- **Two deliberate behaviour changes**: a fat `url`/`docs.host` is fatal at load, and an optional field declared as an empty string (`description: ''`) is refused rather than tolerated.
+- **The fixture was fiction.** The identity leg asserted `author: { name, url }`; every real `site.config.js` in the family writes a string, and the contract has always said string. Corrected. A new leg proves the credential refusal happens at load, and the count claims moved 204 -> 205.
+- Receipts: 205/205 plus the five sub-suites; `lint:docs` all gates clean.
+

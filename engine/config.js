@@ -8,6 +8,7 @@ import fs from 'fs';
 import path from 'path';
 import { pathToFileURL } from 'url';
 import { load as yamlLoad } from 'js-yaml';
+import { validateSite } from 'site-identity';
 
 export class ConfigError extends Error {}
 
@@ -423,10 +424,16 @@ export async function loadConfigAsync(cwd = process.cwd()) {
     throw new ConfigError('Invalid ' + path.basename(identityPath) + ': the default export must be an object');
   }
 
-  const config = identityToConfig(identity);
-  if (!config.site.url || !config.site.name) {
-    throw new ConfigError('Invalid ' + path.basename(identityPath) + ': name and url are required');
+  // The shape is site-identity's, not this engine's: one implementation of the
+  // base contract, so a fat `url` (credentials, a query, a fragment, a path) is
+  // refused in the same words here, in prestruct and in coreforge. The engine
+  // only reports them - a malformed identity is a fatal config error, not a
+  // warning, because every page it builds joins these values.
+  const identityErrors = validateSite(identity);
+  if (identityErrors.length) {
+    throw new ConfigError('Invalid ' + path.basename(identityPath) + ': ' + identityErrors.join('; '));
   }
+  const config = identityToConfig(identity);
 
   if (process.env.FREESTRUCT_URL) {
     console.log('[freestruct] env override: site.url -> ' + process.env.FREESTRUCT_URL);

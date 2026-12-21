@@ -6,6 +6,8 @@ Build your docs with any SSG - Jekyll, Hugo, Docusaurus, MkDocs, VitePress, Astr
 
 Part of the [Creadev](https://creadev.org) doc-system family - the same docs frame and engineering conventions as its siblings (see Project family below).
 
+Site: <https://freestruct.creadev.org>. Docs: <https://docs.creadev.org/freestruct>.
+
 ---
 
 ## Quick start
@@ -215,12 +217,20 @@ Two shipped surfaces beyond the engine:
 
 - Versions live in one place: `package.json`, pinned in CI against the README/CHANGELOG truth. Single source, no drift.
 - `CHANGELOG.md` is the changelog; releases are tagged (`v*`) and CHANGELOG-truthful or they don't ship.
-- Current release: **1.6.0** (the identity file - a tree with a coreforge `site.config.js` and no engine config now runs, reading `name`, `url`, `description` and `author` from the one authored file; `runInject()` returns a promise).
+- Current release: **1.7.0** (the identity contract and the suite launcher - `site-identity` (exact) holds `site.config.js`, `docs/freestruct.config.yml` and `_config.yml` to one declaration, and the docs header gained the family's `<details>` launcher fed by the roster's `apps` list).
 - Deployment truth lives in [DEPLOY.md](DEPLOY.md): the GitHub Pages pipeline (this repo's own docs site deploys through it) and the npm release runbook.
+
+## v1.7.0
+
+The identity contract, and a door to the suite (battery 205):
+
+- **One declaration, three surfaces.** `site.config.js` is the authored identity and `site-identity` (exact devDependency) is its contract. The engine config (`docs/freestruct.config.yml`), the docs lane's `_config.yml` and the identity itself are now held to one shape by `test/site-identity.test.mjs`, so a tree cannot publish a `url` with credentials, a query or a fragment, a `docs.host` without a scheme, or a `baseurl` with a trailing slash - the package refuses each with the reason, and the three surfaces report it in the same words. An extra key still passes through untouched: the identity carries brand data the engine does not own.
+- **The docs header gained the family's suite launcher (#102).** A `<details>` disclosure fed by the roster's `apps` list, scoped CSS in `docs/assets/apps-menu.css`, and a 21-entry `apps:` list in `_config.yml` - so a reader landing on the docs has a path to the sibling products instead of a dead end.
+- **The version surfaces moved together** (the issue #7 triple, the issue #41 census and the pack-e2e tarball refs): `package.json`, `package-lock.json`, `init/VERSION`, this README's current-release line and this section, `AGENTS.md`, `CONTRIBUTING.md`, the `publish.yml` tag example, and the battery's version pin.
 
 ## v1.6.0
 
-The identity file (battery 204):
+The identity file (battery 205):
 
 - **One authored identity file, read by the engine.** coreforge sites carry `site.config.js` at the tree root, and `sync` derives `docs/freestruct.config.yml` from it. A tree that deletes the derived file now still runs: freestruct reads `name`, `url`, `description` and `author` from the identity, ignores every key that is not its business, and keeps the engine config authoritative wherever both declare a key. `loadConfig()` stays synchronous and YAML-only; `loadConfigAsync()` is the identity-aware loader the CLI uses everywhere.
 - **`runInject()` returns a promise.** An ES module cannot be loaded synchronously, so the run is async now. The bin shim awaits it. The module deliberately carries no top-level await, because the package entry is an ES module that CommonJS consumers `require()`, and Node refuses that for a module that awaits at the top level - the pack ladder's consumer probe caught it on the first attempt.

@@ -6,6 +6,76 @@ description: SEO layer for static doc sites
 url: https://freestruct.creadev.org
 baseurl:
 
+# Suite launcher payload (issue #102): transcribed from the family roster -
+# railyard packs/public/family/members/*.json, rendered by `govstruct render
+# apps` (apps.json manifest sha256:3efaa43f7e2d9a15b1030ade66799fb2e7b61743464233534913da2f9da08f09).
+# Do not hand-type an entry: re-render and replace the block, the way every
+# sibling's block is produced. The include renders nothing on an empty list.
+apps:
+  - name: Vant
+    url: https://vant.creadev.org
+    blurb: "The agent OS that remembers its own work: a git-backed brain served over MCP, governed like any member."
+  - name: Coreforge
+    url: https://coreforge.creadev.org
+    blurb: "The site rig: one config file, four verbs, two surfaces, zero hand-editing of brand data."
+  - name: Site Identity
+    url: https://site-identity.creadev.org
+    blurb: "The identity contract: one validated site config, read by the shell, the prerenderer and the docs layer."
+  - name: Monoforge
+    url: https://monoforge.creadev.org
+    blurb: "The stamp: new, cut, doctor, and lock, so a repo is born from proven blocks with its truth slots filled."
+  - name: Crashtest
+    url: https://crashtest.creadev.org
+    blurb: "Adversarial in-process QA: seeded campaigns whose verdicts refuse new exploits by name."
+  - name: Eyestruct
+    url: https://eyestruct.creadev.org
+    blurb: Deterministic look and diff over the rendered surface, with committed visual memory in labs/.eyes/.
+  - name: Poststruct
+    url: https://poststruct.creadev.org
+    blurb: "Audit over what shipped: baked HTML, links, i18n, and feeds, plus the family voice module."
+  - name: Govstruct
+    url: https://govstruct.creadev.org
+    blurb: "The controller layer: one manifest of members, one render surface per shape, one doctor that verifies suite truth."
+  - name: Memstruct
+    url: https://memstruct.creadev.org
+    blurb: "The memory interchange: one record format and one merge contract, so any two memory systems exchange memory without a rewrite."
+  - name: Gamestruct
+    url: https://gamestruct.creadev.org
+    blurb: "One semantic tree, two lanes: the same named, role-tagged nodes serve a human on a screen reader and a machine agent, with one event stream."
+  - name: Prestruct
+    url: https://prestruct.creadev.org
+    blurb: "Build-time prerendering and structured-data injection: one baked page per route, one sitemap."
+  - name: Freestruct
+    url: https://freestruct.creadev.org
+    blurb: "The after-build SEO layer: runs and injects over the baked output, basePath aware."
+  - name: Gistory
+    url: https://gistory.creadev.org
+    blurb: "The prompt keeper and the prototype factory: staging trees plus the ferry that lands proven blocks."
+  - name: Stegoframe
+    url: https://stegoframe.creadev.org
+    blurb: A steganography frame for carrying payloads inside images.
+  - name: Audithole
+    url: https://audithole.creadev.org
+    blurb: "A hole to drop an audit through: inspect what a build shipped."
+  - name: Migrare
+    url: https://migrare.creadev.org
+    blurb: "A migration tool, parked: the work is on hold and the rebrand is deferred, so it stays a status, not a removal."
+  - name: Packstruct
+    url: https://packstruct.creadev.org
+    blurb: The shared /packs spec and its zero-dependency lint CLI; one manifest, entry, and lifecycle contract.
+  - name: Creadev.org
+    url: https://creadev.org
+    blurb: "The shop and the home site: the reference deployment every other member is proven against."
+  - name: Synmergia
+    url: https://synmergia.com
+    blurb: "The reference deployment: 55 families, 344 edges; the runtime loader, the authoring baseline and the public Codex all read the declaration. Its agents rename the existing /web before joining the shell."
+  - name: Tresridge
+    url: https://tresridge.creadev.org
+    blurb: "The .tres relation standard: one edge grammar, one resolution contract, many hosts. Speaks packstruct v1 as both host and producer."
+  - name: Railyard
+    url: https://railyard.creadev.org
+    blurb: "The composer and the real factory: declares the suite, holds the mount registry, dispatches work across it."
+
 # Theme
 theme: null
 # plugins:

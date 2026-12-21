@@ -60,6 +60,13 @@
             display: flex; align-items: center; justify-content: center; }
         .header-btn:hover { background: var(--raised); }
         .header-btn svg { width: 18px; height: 18px; display: block; }
+        /* The suite launcher (issue #102): first child of .header-right, left
+           of the search trigger. The include carries its own pane CSS; these
+           rules only make the toggle read as a header button. */
+        .header-right .apps-menu { order: 0; }
+        .header-right .apps-menu__toggle { border: none; padding: 8px; color: var(--ink); }
+        .header-right .apps-menu__toggle:hover { background: var(--raised); color: var(--accent); }
+        .header-right .apps-menu__pane { top: calc(100% + 10px); }
         .search-trigger { border: 1px solid var(--line); width: auto; padding: 6px 10px;
             gap: 8px; color: var(--ink-light); font: inherit; font-size: 12.5px; }
         .search-trigger:hover { color: var(--ink); border-color: var(--ink-soft); }
@@ -201,6 +208,7 @@
             <span class="docs-tag">docs</span>
         </a>
         <div class="header-right">
+            {% include apps-menu.html %}
             <button class="header-btn search-trigger" id="searchTrigger" aria-label="Search docs">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
                 <span class="search-key">Ctrl K</span>
@@ -320,13 +328,22 @@
     searchModal.addEventListener('click', function(e) {
         if (e.target === searchModal) searchModal.classList.remove('open');
     });
+    // The suite launcher is a native <details>, so Enter/Space open it with no
+    // script. Escape and a click outside close it, the two affordances the
+    // disclosure does not give away for free.
     document.addEventListener('keydown', function(e) {
+        var launcher = document.querySelector('details.apps-menu[open]');
+        if (e.key === 'Escape' && launcher) launcher.removeAttribute('open');
         if (e.key === 'Escape' && searchModal.classList.contains('open')) searchModal.classList.remove('open');
         if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
             e.preventDefault();
             searchModal.classList.add('open');
             searchInput.focus();
         }
+    });
+    document.addEventListener('click', function(e) {
+        var launcher = document.querySelector('details.apps-menu[open]');
+        if (launcher && !launcher.contains(e.target)) launcher.removeAttribute('open');
     });
     searchInput.addEventListener('input', function() { doSearch(this.value); });
     </script>

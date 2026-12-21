@@ -179,7 +179,7 @@ test('README, package.json and CHANGELOG agree on one version (1.5.0 owner pin)'
   // 1.1.0 on 2026-10-25 with the first post-stable surface, and to 1.2.0 on
   // 2026-10-28 with the post-queue engine sweep. The manual npm bootstrap is
   // done; only the tag remains owner-gated (see labs/TASKS.md VERSION POLICY).
-  assert.strictEqual(pkg.version, '1.6.0', 'version pinned at 1.6.0 by owner call - see the VERSION POLICY in labs/TASKS.md first');
+  assert.strictEqual(pkg.version, '1.7.0', 'version pinned at 1.7.0 by owner call - see the VERSION POLICY in labs/TASKS.md first');
 });
 
 // ---------- version-truth census (issue #41) ----------
@@ -755,7 +755,7 @@ test('identity: site.config.js supplies the name and url when there is no engine
       "  name: 'Identity Site',",
       "  url: 'https://identity.test',",
       "  description: 'the shared identity shape',",
-      "  author: { name: 'The Yard', url: 'https://yard.test' },",
+      "  author: 'The Yard',",
       "  theme: { pack: 'paper' },",
       '};',
       '',
@@ -811,7 +811,26 @@ test('identity: a malformed or nameless site.config.js refuses by name', async (
     fs.writeFileSync(path.join(c, 'site.config.js'), 'export default { name: \'No Url\' };\n');
     const res = spawnSync(process.execPath, [INJECT, 'validate'], { cwd: c, encoding: 'utf8' });
     assert.notStrictEqual(res.status, 0);
-    assert.includes(res.stderr, 'name and url are required');
+    // The sentence is site-identity's, not this engine's - one implementation of
+    // the base contract, so the shell, prestruct and this tree agree.
+    assert.includes(res.stderr, 'url: must be an http(s) origin');
+    assert.includes(res.stderr, 'site.config.js');
+  } finally { rmDir(c); }
+});
+
+// The identity is joined into every canonical, og:url and sitemap entry this
+// engine writes, so a url carrying credentials is published, not merely odd.
+// The rule lives in site-identity (site-identity#3) and this leg proves the
+// engine actually runs it at load time rather than restating it (coreforge#376).
+test('identity: a url carrying credentials is refused when the engine loads it', async () => {
+  const c = scenario('main');
+  try {
+    fs.rmSync(path.join(c, 'docs', 'ssr-config.yml'));
+    fs.writeFileSync(path.join(c, 'site.config.js'),
+      'export default { name: \'Fat Url\', url: \'https://u:p@e.test\' };\n');
+    const res = spawnSync(process.execPath, [INJECT, 'validate'], { cwd: c, encoding: 'utf8' });
+    assert.notStrictEqual(res.status, 0, 'a credential-bearing url must be fatal');
+    assert.includes(res.stderr, 'carries credentials');
     assert.includes(res.stderr, 'site.config.js');
   } finally { rmDir(c); }
 });
@@ -4716,13 +4735,13 @@ test('verify-release helper: the pack ladder passes on THIS tree and refuses a s
   try {
     const packed = spawnSync('npm', ['pack', '--pack-destination', dest], { cwd: ROOT, encoding: 'utf8', timeout: 120000 });
     assert.strictEqual(packed.status, 0, `npm pack failed: ${packed.stderr}`);
-    const tgz = path.join(dest, 'freestruct-1.6.0.tgz');
+    const tgz = path.join(dest, 'freestruct-1.7.0.tgz');
     assert.ok(fs.existsSync(tgz), `npm pack produced nothing at ${tgz}`);
     const rv = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'verify-release.cjs'), '--pack', tgz, '--allow', 'packs/'], { cwd: ROOT, encoding: 'utf8', timeout: 300000 });
     const out = rv.stdout + rv.stderr;
     assert.strictEqual(rv.status, 0, `the pack ladder failed on this tree (${rv.status}):\n${out}`);
-    assert.includes(out, 'PASS identity: freestruct@1.6.0', 'the tarball identity is judged');
-    assert.includes(out, 'PASS installed bin freestruct --version -> 1.6.0', 'the installed bin answers --version');
+    assert.includes(out, 'PASS identity: freestruct@1.7.0', 'the tarball identity is judged');
+    assert.includes(out, 'PASS installed bin freestruct --version -> 1.7.0', 'the installed bin answers --version');
     assert.ok(!/SKIP consumer install[\s\S]*VERIFIED/.test(out) || out.includes('SKIP consumer install'),
       'a network skip is named, never silent');
   } finally { rmDir(dest); }
@@ -4733,7 +4752,7 @@ test('verify-release helper: the pack ladder passes on THIS tree and refuses a s
   const bad = fs.mkdtempSync(path.join(os.tmpdir(), 'freestruct-badpack-'));
   try {
     fs.mkdirSync(path.join(bad, 'package', 'labs'), { recursive: true });
-    fs.writeFileSync(path.join(bad, 'package', 'package.json'), JSON.stringify({ name: 'freestruct', version: '1.6.0' }));
+    fs.writeFileSync(path.join(bad, 'package', 'package.json'), JSON.stringify({ name: 'freestruct', version: '1.7.0' }));
     fs.writeFileSync(path.join(bad, 'package', 'labs', 'secret.md'), 'should never ship');
     const badTgz = path.join(bad, 'bad.tgz');
     const tar = spawnSync('tar', ['-czf', badTgz, '-C', bad, 'package'], { encoding: 'utf8' });
@@ -4755,7 +4774,7 @@ test('verify-release helper: the pack ladder survives a phone npm whose --dry-ru
   try {
     const packed = spawnSync('npm', ['pack', '--pack-destination', work], { cwd: ROOT, encoding: 'utf8', timeout: 120000 });
     assert.strictEqual(packed.status, 0, `npm pack failed: ${packed.stderr}`);
-    const tgz = path.join(work, 'freestruct-1.6.0.tgz');
+    const tgz = path.join(work, 'freestruct-1.7.0.tgz');
     const bin = path.join(work, 'bin');
     fs.mkdirSync(bin);
     const realNpm = spawnSync('which', ['npm'], { encoding: 'utf8' }).stdout.trim();
