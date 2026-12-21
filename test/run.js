@@ -755,7 +755,7 @@ test('identity: site.config.js supplies the name and url when there is no engine
       "  name: 'Identity Site',",
       "  url: 'https://identity.test',",
       "  description: 'the shared identity shape',",
-      "  author: { name: 'The Yard', url: 'https://yard.test' },",
+      "  author: 'The Yard',",
       "  theme: { pack: 'paper' },",
       '};',
       '',
@@ -811,7 +811,26 @@ test('identity: a malformed or nameless site.config.js refuses by name', async (
     fs.writeFileSync(path.join(c, 'site.config.js'), 'export default { name: \'No Url\' };\n');
     const res = spawnSync(process.execPath, [INJECT, 'validate'], { cwd: c, encoding: 'utf8' });
     assert.notStrictEqual(res.status, 0);
-    assert.includes(res.stderr, 'name and url are required');
+    // The sentence is site-identity's, not this engine's - one implementation of
+    // the base contract, so the shell, prestruct and this tree agree.
+    assert.includes(res.stderr, 'url: must be an http(s) origin');
+    assert.includes(res.stderr, 'site.config.js');
+  } finally { rmDir(c); }
+});
+
+// The identity is joined into every canonical, og:url and sitemap entry this
+// engine writes, so a url carrying credentials is published, not merely odd.
+// The rule lives in site-identity (site-identity#3) and this leg proves the
+// engine actually runs it at load time rather than restating it (coreforge#376).
+test('identity: a url carrying credentials is refused when the engine loads it', async () => {
+  const c = scenario('main');
+  try {
+    fs.rmSync(path.join(c, 'docs', 'ssr-config.yml'));
+    fs.writeFileSync(path.join(c, 'site.config.js'),
+      'export default { name: \'Fat Url\', url: \'https://u:p@e.test\' };\n');
+    const res = spawnSync(process.execPath, [INJECT, 'validate'], { cwd: c, encoding: 'utf8' });
+    assert.notStrictEqual(res.status, 0, 'a credential-bearing url must be fatal');
+    assert.includes(res.stderr, 'carries credentials');
     assert.includes(res.stderr, 'site.config.js');
   } finally { rmDir(c); }
 });

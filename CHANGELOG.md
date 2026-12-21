@@ -6,6 +6,12 @@ All notable changes to freestruct will be documented here.
 
 ## [1.7.0] - 2026-12-21
 
+### Changed (2026-12-21): the engine validates the identity through `site-identity` (#376)
+
+`loadConfigAsync` used to hand-check the identity it read (`if (!config.site.url || !config.site.name)`), which caught a missing field and nothing else - a `url` of `https://u:p@e.test` loaded cleanly and was then joined into every canonical, `og:url` and sitemap entry the engine writes. It now runs `validateSite` from `site-identity` and refuses with the package's own sentences, so the shell, prestruct and this engine name one cause in one way. `site-identity` moves from devDependencies to dependencies (it is imported at load time now), pinned `1.0.1`.
+
+Two behaviour changes follow, both deliberate: an identity whose `url` or `docs.host` carries credentials, a query, a fragment or a path is a fatal config error at load, and an identity that declares an optional field (`description`, `author`) as an empty string is refused instead of tolerated. A tree that only ever wrote real values sees no difference. The battery's identity fixture had been asserting an `author` object (`{ name, url }`), a shape no tree in the family uses - corrected to the string the contract requires - and a new leg proves the credential refusal happens at load, not only in a test of the package.
+
 ### Added (2026-12-20): the suite launcher in the docs header (#102)
 
 The docs were a dead end: a reader who landed on them had no path to the sibling products, and the family's crosslink mesh only works where every site carries the same list from the same source. The header now carries the launcher the other family sites carry - a 3x3 grid button, left of the search trigger, that opens the suite's product list.

@@ -955,3 +955,11 @@ as a surface, and the arc is one: the audit gained four site-level checks.
 - Receipts: `npm test` 204/204; `lint:docs` all gates clean.
 - **No tag.** The tag is the owner gate - the ladder publishes on `v*`.
 
+## 2026-12-21 - the engine validates the identity through the package
+
+- **`loadConfigAsync` now runs `site-identity`'s `validateSite`** instead of its own `if (!config.site.url || !config.site.name)`. The old check caught a missing field and nothing else: `url: 'https://u:p@e.test'` loaded cleanly and was joined into every canonical, og:url and sitemap entry the engine writes. The package names the shape, so the shell, prestruct and this engine refuse one cause in one way.
+- **`site-identity` moved from devDependencies to dependencies** (pinned 1.0.1) - it is imported at load time now, so it belongs in the runtime set. freestruct already carried `js-yaml`, so this is not a new dependency posture.
+- **Two deliberate behaviour changes**: a fat `url`/`docs.host` is fatal at load, and an optional field declared as an empty string (`description: ''`) is refused rather than tolerated.
+- **The fixture was fiction.** The identity leg asserted `author: { name, url }`; every real `site.config.js` in the family writes a string, and the contract has always said string. Corrected. A new leg proves the credential refusal happens at load, and the count claims moved 204 -> 205.
+- Receipts: 205/205 plus the five sub-suites; `lint:docs` all gates clean.
+

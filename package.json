@@ -60,10 +60,10 @@
     "node": ">=20"
   },
   "dependencies": {
-    "js-yaml": "^5.5.0"
+    "js-yaml": "^5.5.0",
+    "site-identity": "1.0.1"
   },
   "devDependencies": {
-    "@resvg/resvg-js": "^2.6.2",
-    "site-identity": "1.0.0"
+    "@resvg/resvg-js": "^2.6.2"
   }
 }
