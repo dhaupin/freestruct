@@ -25,6 +25,7 @@ Prose on these pages flows - paragraphs keep their natural length, and nothing i
 
 | post | version | live |
 | --- | --- | --- |
+| [Announcing freestruct v1.7.0](/discussions/announcing-freestruct-v1.7.0/) | 1.7.0 | 2026-12-21 on npm |
 | [Announcing freestruct v1.5.0](/discussions/announcing-freestruct-v1.5.0/) | 1.5.0 | staged for the v1.5.0 tag |
 | [Announcing freestruct v1.4.1](/discussions/announcing-freestruct-v1.4.1/) | 1.4.1 | 2026-11-13 on npm |
 | [Announcing freestruct v1.4.0](/discussions/announcing-freestruct-v1.4.0/) | 1.4.0 | 2026-11-13 on npm |
