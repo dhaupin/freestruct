@@ -222,7 +222,7 @@ Two shipped surfaces beyond the engine:
 
 ## v1.7.0
 
-The identity contract, and a door to the suite (battery 204):
+The identity contract, and a door to the suite (battery 205):
 
 - **One declaration, three surfaces.** `site.config.js` is the authored identity and `site-identity` (exact devDependency) is its contract. The engine config (`docs/freestruct.config.yml`), the docs lane's `_config.yml` and the identity itself are now held to one shape by `test/site-identity.test.mjs`, so a tree cannot publish a `url` with credentials, a query or a fragment, a `docs.host` without a scheme, or a `baseurl` with a trailing slash - the package refuses each with the reason, and the three surfaces report it in the same words. An extra key still passes through untouched: the identity carries brand data the engine does not own.
 - **The docs header gained the family's suite launcher (#102).** A `<details>` disclosure fed by the roster's `apps` list, scoped CSS in `docs/assets/apps-menu.css`, and a 21-entry `apps:` list in `_config.yml` - so a reader landing on the docs has a path to the sibling products instead of a dead end.
@@ -230,7 +230,7 @@ The identity contract, and a door to the suite (battery 204):
 
 ## v1.6.0
 
-The identity file (battery 204):
+The identity file (battery 205):
 
 - **One authored identity file, read by the engine.** coreforge sites carry `site.config.js` at the tree root, and `sync` derives `docs/freestruct.config.yml` from it. A tree that deletes the derived file now still runs: freestruct reads `name`, `url`, `description` and `author` from the identity, ignores every key that is not its business, and keeps the engine config authoritative wherever both declare a key. `loadConfig()` stays synchronous and YAML-only; `loadConfigAsync()` is the identity-aware loader the CLI uses everywhere.
 - **`runInject()` returns a promise.** An ES module cannot be loaded synchronously, so the run is async now. The bin shim awaits it. The module deliberately carries no top-level await, because the package entry is an ES module that CommonJS consumers `require()`, and Node refuses that for a module that awaits at the top level - the pack ladder's consumer probe caught it on the first attempt.
